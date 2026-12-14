@@ -1,0 +1,1145 @@
+import asyncio
+import ctypes
+import io
+import logging
+import os
+import tempfile
+import time
+import unittest
+import xml.etree.ElementTree as ET
+from contextlib import redirect_stdout
+from datetime import date, datetime, timedelta, timezone
+from unittest import mock
+
+import epic_api
+import epic_claimer
+import notifier
+import browser_cdp
+import tray_app
+
+
+class TestEpicApi(unittest.TestCase):
+    def test_month_and_year_rollover_date_format(self):
+        ict = timezone(timedelta(hours=7))
+        oct_end = epic_api.format_local_date("2026-10-31T18:00:00.000Z", lang="th", tz=ict)
+        self.assertEqual(oct_end, "1 พ.ย. 2026 เวลา 01:00 น.")
+
+        year_end = epic_api.format_local_date("2026-12-31T18:30:00.000Z", lang="th", tz=ict)
+        self.assertEqual(year_end, "1 ม.ค. 2027 เวลา 01:30 น.")
+
+        en_fmt = epic_api.format_local_date("2026-10-31T18:00:00.000Z", lang="en", tz=ict)
+        self.assertEqual(en_fmt, "1 Nov 2026, 01:00")
+
+    def test_parse_free_games_slug_bundle_and_window(self):
+        now = datetime(2026, 12, 14, 12, 0, tzinfo=timezone.utc)
+        elements = [
+            {
+                "id": "game-home-slug",
+                "title": "Home Slug Game",
+                "productSlug": "cool-game/home",
+                "offerType": "BASE_GAME",
+                "price": {"totalPrice": {"discountPrice": 0, "originalPrice": 59900, "fmtPrice": {"originalPrice": "฿599.00"}}},
+                "promotions": {
+                    "promotionalOffers": [{
+                        "promotionalOffers": [{
+                            "startDate": "2026-12-10T16:00:00.000Z",
+                            "endDate": "2026-12-17T16:00:00.000Z",
+                            "discountSetting": {"discountPercentage": 0},
+                        }]
+                    }]
+                },
+            },
+            {
+                "id": "bundle-game",
+                "title": "Mega Bundle",
+                "productSlug": "mega-bundle",
+                "offerType": "BUNDLE",
+                "categories": [{"path": "bundles"}],
+                "price": {"totalPrice": {"discountPrice": 0, "originalPrice": 99900, "currencyCode": "THB", "fmtPrice": {"originalPrice": "0"}}},
+                "promotions": {
+                    "promotionalOffers": [{
+                        "promotionalOffers": [{
+                            "startDate": "2026-12-10T16:00:00.000Z",
+                            "endDate": "2026-12-17T16:00:00.000Z",
+                            "discountSetting": {"discountPercentage": 0},
+                        }]
+                    }]
+                },
+            },
+            {
+                "id": "expired-game",
+                "title": "Expired Freebie",
+                "productSlug": "expired-game",
+                "price": {"totalPrice": {"discountPrice": 0, "originalPrice": 10000}},
+                "promotions": {
+                    "promotionalOffers": [{
+                        "promotionalOffers": [{
+                            "startDate": "2026-12-01T16:00:00.000Z",
+                            "endDate": "2026-12-08T16:00:00.000Z",
+                            "discountSetting": {"discountPercentage": 0},
+                        }]
+                    }]
+                },
+            },
+            {
+                "id": "upcoming-game",
+                "title": "Next Week Game",
+                "promotions": {
+                    "upcomingPromotionalOffers": [{
+                        "promotionalOffers": [{
+                            "startDate": "2026-12-17T16:00:00.000Z",
+                            "endDate": "2026-12-24T16:00:00.000Z",
+                            "discountSetting": {"discountPercentage": 0},
+                        }]
+                    }]
+                },
+            },
+        ]
+
+        active, upcoming = epic_api.parse_free_games(elements, lang="th", now_utc=now)
+        self.assertEqual(len(active), 2)
+        self.assertEqual(active[0]["slug"], "cool-game")
+        self.assertEqual(active[0]["url"], "https://store.epicgames.com/th/p/cool-game")
+        self.assertEqual(active[0]["formatted_price"], "฿599.00")
+
+        self.assertTrue(active[1]["is_bundle"])
+        self.assertEqual(active[1]["url"], "https://store.epicgames.com/th/bundles/mega-bundle")
+        self.assertEqual(active[1]["formatted_price"], "999.00 THB")
+
+        self.assertEqual(len(upcoming), 1)
+        self.assertEqual(upcoming[0]["title"], "Next Week Game")
+
+
+class TestNotifier(unittest.TestCase):
+    def test_validate_and_mask_webhook(self):
+        valid = "https://discord.com/api/webhooks/123456789012345678/abcDEF_123456-xyz"
+        self.assertTrue(notifier.validate_webhook_url(valid))
+        self.assertFalse(notifier.validate_webhook_url(""))
+        self.assertFalse(notifier.validate_webhook_url("https://example.com/hook"))
+
+        masked = notifier.mask_webhook_url(valid)
+        self.assertIn("****-xyz", masked)
+        self.assertNotIn("abcDEF_123456", masked)
+
+    def test_throttled_alert_cooldown(self):
+        now = datetime(2026, 12, 14, 12, 0, tzinfo=timezone.utc)
+        self.assertTrue(notifier.should_send_throttled_alert(None, 24, now_utc=now))
+        self.assertFalse(
+            notifier.should_send_throttled_alert("2026-12-14T07:00:00+00:00", 24, now_utc=now)
+        )
+        self.assertTrue(
+            notifier.should_send_throttled_alert("2026-12-13T11:00:00+00:00", 24, now_utc=now)
+        )
+
+    def test_disabled_webhook_noops_cleanly(self):
+        ok, detail = notifier.send_claim_success({"title": "Test", "original_price": 0}, "")
+        self.assertFalse(ok)
+        self.assertEqual(detail, "skipped")
+
+    def test_build_toast_ps_script_xml_escaping(self):
+        script = notifier.build_toast_ps_script(
+            'Claimed: <A & B> "Special"',
+            "It's free & <ready> \"now\"!",
+        )
+        self.assertIn("Windows.UI.Notifications.ToastNotificationManager", script)
+        self.assertIn(notifier.TOAST_APP_ID, script)
+        self.assertIn("&lt;A &amp; B&gt; &quot;Special&quot;", script)
+        self.assertIn("It&apos;s free &amp; &lt;ready&gt; &quot;now&quot;!", script)
+
+        # Extract embedded XML between @' and '@ and verify it parses cleanly
+        xml_body = script.split("@'\n", 1)[1].split("\n'@", 1)[0]
+        root = ET.fromstring(xml_body)
+        texts = [el.text for el in root.findall(".//text")]
+        self.assertEqual(
+            texts,
+            ['Claimed: <A & B> "Special"', "It's free & <ready> \"now\"!"],
+        )
+
+    def test_send_windows_toast_never_raises_on_error(self):
+        with mock.patch("notifier.subprocess.run", side_effect=OSError("boom")):
+            self.assertFalse(notifier.send_windows_toast("Title", "Body"))
+
+    def test_is_windows_toast_enabled(self):
+        fake_key = mock.MagicMock()
+        fake_key.__enter__.return_value = fake_key
+        fake_winreg = mock.MagicMock()
+        fake_winreg.HKEY_CURRENT_USER = 0x80000001
+        fake_winreg.OpenKey.return_value = fake_key
+
+        with mock.patch.object(notifier, "winreg", fake_winreg), mock.patch("notifier.os.name", "nt"):
+            fake_winreg.QueryValueEx.return_value = (0, 4)
+            self.assertFalse(notifier.is_windows_toast_enabled())
+
+            fake_winreg.QueryValueEx.return_value = (1, 4)
+            self.assertTrue(notifier.is_windows_toast_enabled())
+
+            fake_winreg.QueryValueEx.side_effect = FileNotFoundError("missing")
+            self.assertTrue(notifier.is_windows_toast_enabled())
+
+    def test_send_windows_toast_test(self):
+        with mock.patch.object(notifier, "send_windows_toast", return_value=True) as mock_send:
+            self.assertTrue(notifier.send_windows_toast_test(lang="en"))
+            title_en, body_en = mock_send.call_args[0]
+            self.assertIn("Test", title_en)
+            self.assertIn("working", body_en)
+
+            self.assertTrue(notifier.send_windows_toast_test(lang="th"))
+            title_th, body_th = mock_send.call_args[0]
+            self.assertIn("ทดสอบ", title_th)
+            self.assertIn("ปกติ", body_th)
+
+
+class TestClaimerUtilities(unittest.TestCase):
+    def test_atomic_cache_and_screenshot_pruning(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_path = os.path.join(tmpdir, "epic_history.json")
+            epic_claimer.save_cache({"g1": {"claimed": True}}, cache_path=cache_path)
+            loaded = epic_claimer.load_cache(cache_path=cache_path)
+            self.assertTrue(loaded["g1"]["claimed"])
+            self.assertFalse(os.path.exists(f"{cache_path}.tmp"))
+
+            ss_dir = os.path.join(tmpdir, "screenshots")
+            os.makedirs(ss_dir)
+            for idx in range(5):
+                p = os.path.join(ss_dir, f"img_{idx}.png")
+                with open(p, "wb") as fh:
+                    fh.write(b"png")
+                os.utime(p, (time.time() + idx, time.time() + idx))
+
+            removed = epic_claimer.prune_screenshots(ss_dir, max_keep=3)
+            self.assertEqual(removed, 2)
+            remaining = sorted(os.listdir(ss_dir))
+            self.assertEqual(remaining, ["img_2.png", "img_3.png", "img_4.png"])
+
+    def test_task_scheduler_xml_modes(self):
+        self.assertEqual(epic_claimer.DEFAULT_SCHEDULE["mode"], "logon_only")
+        self.assertTrue(epic_claimer.DEFAULT_SCHEDULE["on_logon"])
+
+        # Default schedule (logon_only, on_logon=True) launches --tray with no 10m kill limit
+        logon_xml = epic_claimer._build_task_xml(notify_only=False)
+        self.assertIn("--tray", logon_xml)
+        self.assertIn("<LogonTrigger>", logon_xml)
+        self.assertIn("<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>", logon_xml)
+        self.assertNotIn("<CalendarTrigger>", logon_xml)
+        ET.fromstring(logon_xml)
+
+        # Daily-only (on_logon=False) keeps --claim / --notify-only with PT10M limit
+        claim_xml = epic_claimer._build_task_xml(
+            notify_only=False,
+            schedule={"mode": "daily", "on_logon": False, "time": "10:00"},
+        )
+        self.assertIn("--claim", claim_xml)
+        self.assertNotIn("--tray", claim_xml)
+        self.assertIn("<ExecutionTimeLimit>PT10M</ExecutionTimeLimit>", claim_xml)
+        self.assertNotIn("<LogonTrigger>", claim_xml)
+        ET.fromstring(claim_xml)
+
+        notify_xml = epic_claimer._build_task_xml(
+            notify_only=True,
+            schedule={"mode": "daily", "on_logon": False, "time": "10:00"},
+        )
+        self.assertIn("--notify-only", notify_xml)
+        self.assertNotIn("--tray", notify_xml)
+        self.assertIn("<CalendarTrigger>", notify_xml)
+        ET.fromstring(notify_xml)
+
+    def test_parse_time_hhmm(self):
+        self.assertEqual(epic_claimer.parse_time_hhmm("00:00"), "00:00")
+        self.assertEqual(epic_claimer.parse_time_hhmm("9:05"), "09:05")
+        self.assertEqual(epic_claimer.parse_time_hhmm(" 10:00 "), "10:00")
+        self.assertEqual(epic_claimer.parse_time_hhmm("23:59"), "23:59")
+        for bad in ("", "24:00", "12:60", "-1:00", "9:5", "100:00", "abc", "10:00:00", None, 1000):
+            self.assertIsNone(epic_claimer.parse_time_hhmm(bad))
+
+    def test_task_scheduler_xml_custom_schedules(self):
+        # 1) Daily + logon at custom time
+        daily_logon = epic_claimer._build_task_xml(
+            schedule={"mode": "daily", "on_logon": True, "time": "21:30"}
+        )
+        ET.fromstring(daily_logon)
+        self.assertIn("<LogonTrigger>", daily_logon)
+        self.assertIn("<CalendarTrigger>", daily_logon)
+        self.assertIn("2026-01-01T21:30:00", daily_logon)
+        self.assertNotIn("<Repetition>", daily_logon)
+
+        # 2) Interval + logon
+        interval_logon = epic_claimer._build_task_xml(
+            schedule={"mode": "interval", "on_logon": True, "interval_hours": 12}
+        )
+        ET.fromstring(interval_logon)
+        self.assertIn("<LogonTrigger>", interval_logon)
+        self.assertIn("<CalendarTrigger>", interval_logon)
+        self.assertIn("<Interval>PT12H</Interval>", interval_logon)
+        self.assertIn("<Duration>P1D</Duration>", interval_logon)
+        self.assertIn("2026-01-01T00:00:00", interval_logon)
+
+        # 3) Logon only
+        logon_only = epic_claimer._build_task_xml(
+            schedule={"mode": "logon_only", "on_logon": True}
+        )
+        ET.fromstring(logon_only)
+        self.assertIn("<LogonTrigger>", logon_only)
+        self.assertNotIn("<CalendarTrigger>", logon_only)
+
+        # 4) Daily only (no logon trigger)
+        daily_only = epic_claimer._build_task_xml(
+            schedule={"mode": "daily", "on_logon": False, "time": "08:15"}
+        )
+        ET.fromstring(daily_only)
+        self.assertNotIn("<LogonTrigger>", daily_only)
+        self.assertIn("<CalendarTrigger>", daily_only)
+        self.assertIn("2026-01-01T08:15:00", daily_only)
+
+    def test_format_schedule_summary(self):
+        self.assertEqual(epic_claimer.format_schedule_summary({"enabled": False}, lang="en"), "Disabled")
+        self.assertEqual(epic_claimer.format_schedule_summary({"enabled": False}, lang="th"), "ปิดใช้งาน")
+        self.assertIn("09:30", epic_claimer.format_schedule_summary(
+            {"enabled": True, "mode": "daily", "on_logon": True, "time": "9:30"}, lang="en"
+        ))
+        self.assertIn("6", epic_claimer.format_schedule_summary(
+            {"enabled": True, "mode": "interval", "on_logon": True, "interval_hours": 6}, lang="th"
+        ))
+        self.assertEqual(
+            epic_claimer.format_schedule_summary({"enabled": True, "mode": "logon_only"}, lang="en"),
+            "On Windows logon only",
+        )
+        self.assertEqual(
+            epic_claimer.format_schedule_summary({"enabled": True, "mode": "daily", "on_logon": False, "time": "18:00"}, lang="en"),
+            "Daily at 18:00",
+        )
+
+    def test_browser_detection_and_custom_path(self):
+        installed = browser_cdp.list_installed_browsers()
+        self.assertIsInstance(installed, list)
+        with tempfile.NamedTemporaryFile(suffix=".exe", delete=False) as fh:
+            fake_exe = fh.name
+        try:
+            self.assertEqual(browser_cdp.find_browser(fake_exe), fake_exe)
+        finally:
+            os.remove(fake_exe)
+
+    def test_auth_cookie_filter_rejects_prelogin_id(self):
+        self.assertFalse(
+            browser_cdp.is_authenticated_cookie_set(
+                ["EPIC_DEVICE", "EPIC_LOGIN_ID", "EPIC_SESSION_AP", "cf_clearance", "__cf_bm"]
+            )
+        )
+        self.assertTrue(browser_cdp.is_authenticated_cookie_set(["EPIC_LOGIN_ID", "EPIC_BEARER_TOKEN"]))
+        self.assertTrue(browser_cdp.is_authenticated_cookie_set(["EPIC_SSO"]))
+
+    def test_extract_epic_cookies_and_store_url_guard(self):
+        extracted = browser_cdp._extract_epic_cookie_names([
+            {"name": "EPIC_BEARER_TOKEN", "value": "", "domain": ".epicgames.com"},
+            {"name": "EPIC_SSO", "value": "   ", "domain": "store.epicgames.com"},
+            {"name": "EPIC_BEARER_TOKEN", "value": "tok", "domain": "evil-epicgames.com"},
+            {"name": "EPIC_LOGIN_ID", "value": "prelogin", "domain": ".epicgames.com"},
+            {"name": "EPIC_SESSION_AP", "value": "anon-session", "domain": ".epicgames.com"},
+        ])
+        self.assertEqual(extracted, {"EPIC_LOGIN_ID", "EPIC_SESSION_AP"})
+        self.assertFalse(browser_cdp.is_authenticated_cookie_set(extracted))
+
+        authed = browser_cdp._extract_epic_cookie_names([
+            {"name": "EPIC_SESSION_AP", "value": "anon-session", "domain": ".epicgames.com"},
+            {"name": "EPIC_BEARER_TOKEN", "value": "jwt-token", "domain": ".epicgames.com"},
+        ])
+        self.assertTrue(browser_cdp.is_authenticated_cookie_set(authed))
+
+        self.assertFalse(browser_cdp.is_store_page_url("https://www.epicgames.com/id/login?redirectUrl=https%3A%2F%2Fstore.epicgames.com%2Fen-US%2F"))
+        self.assertFalse(browser_cdp.is_store_page_url("https://www.epicgames.com/id/mfa?redirectUrl=https://store.epicgames.com/en-US/"))
+        self.assertFalse(browser_cdp.is_store_page_url("https://accounts.google.com/o/oauth2?redirect=store.epicgames.com"))
+        self.assertFalse(browser_cdp.is_store_page_url("https://store.epicgames.com/id/login"))
+        self.assertTrue(browser_cdp.is_store_page_url("https://store.epicgames.com/en-US/"))
+        self.assertTrue(browser_cdp.is_store_page_url("https://store.epicgames.com/th/free-games"))
+
+    def test_print_history_formatting_and_sorting(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_path = os.path.join(tmpdir, "epic_history.json")
+            epic_claimer.save_cache(
+                {
+                    "_meta": {"last_checked_at": "2026-12-14T10:00:00+00:00"},
+                    "g-old": {
+                        "title": "Old Pending Game",
+                        "notified_at": "2026-12-10T10:00:00+00:00",
+                    },
+                    "g-fail": {
+                        "title": "Captcha Blocked Game",
+                        "notified_at": "2026-12-12T10:00:00+00:00",
+                        "last_error": "captcha_required",
+                    },
+                    "g-new": {
+                        "title": "Newest Claimed Game",
+                        "claimed": True,
+                        "claimed_at": "2026-12-14T09:00:00+00:00",
+                    },
+                },
+                cache_path=cache_path,
+            )
+
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                epic_claimer.print_history({"language": "en"}, cache_path=cache_path)
+            out = buf.getvalue()
+
+            self.assertNotIn("_meta", out)
+            self.assertIn("[Claimed]", out)
+            self.assertIn("Newest Claimed Game", out)
+            self.assertIn("[Failed]", out)
+            self.assertIn("Captcha Blocked Game", out)
+            self.assertIn("captcha_required", out)
+            self.assertIn("[Pending]", out)
+            self.assertIn("Old Pending Game", out)
+
+            # Verify newest-first ordering
+            self.assertLess(out.index("Newest Claimed Game"), out.index("Captcha Blocked Game"))
+            self.assertLess(out.index("Captcha Blocked Game"), out.index("Old Pending Game"))
+
+            # Verify CLI --history flag parses cleanly
+            args = epic_claimer.parse_args(["--history"])
+            self.assertTrue(args.history)
+
+    def test_last_checked_at_recorded_on_early_returns(self):
+        logger = logging.getLogger("test_epic_claimer_noop")
+        logger.addHandler(logging.NullHandler())
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_path = os.path.join(tmpdir, "epic_history.json")
+            cfg = dict(epic_claimer.DEFAULT_CONFIG)
+            cfg["discord_webhook_url"] = ""
+            cfg["windows_notifications"] = True
+
+            # Case 1: 0 active games -> returns 0 and still records last_checked_at
+            with mock.patch.object(epic_claimer, "CACHE_FILE", cache_path), \
+                 mock.patch.object(epic_claimer, "fetch_free_games", return_value=([], [])):
+                rc = asyncio.run(epic_claimer.run_claim_cycle(cfg, logger, notify_only=False))
+                self.assertEqual(rc, 0)
+                saved = epic_claimer.load_cache(cache_path)
+                self.assertIn("_meta", saved)
+                self.assertTrue(saved["_meta"].get("last_checked_at"))
+                first_ts = saved["_meta"]["last_checked_at"]
+
+            # Case 2: All active games already claimed -> still updates last_checked_at
+            saved["game-1"] = {"title": "Already Owned", "claimed": True, "notified_at": first_ts}
+            epic_claimer.save_cache(saved, cache_path)
+            time.sleep(0.01)
+            with mock.patch.object(epic_claimer, "CACHE_FILE", cache_path), \
+                 mock.patch.object(
+                     epic_claimer,
+                     "fetch_free_games",
+                     return_value=([{"id": "game-1", "title": "Already Owned", "end": ""}], []),
+                 ):
+                rc = asyncio.run(epic_claimer.run_claim_cycle(cfg, logger, notify_only=False))
+                self.assertEqual(rc, 0)
+                updated = epic_claimer.load_cache(cache_path)
+                self.assertNotEqual(updated["_meta"]["last_checked_at"], first_ts)
+
+    def test_notify_only_windows_toast_without_discord(self):
+        logger = logging.getLogger("test_epic_claimer_toast")
+        logger.addHandler(logging.NullHandler())
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_path = os.path.join(tmpdir, "epic_history.json")
+            cfg = dict(epic_claimer.DEFAULT_CONFIG)
+            cfg["language"] = "en"
+            cfg["discord_webhook_url"] = ""
+            cfg["windows_notifications"] = True
+
+            games = [{"id": "g-toast", "title": "Cool Free Game", "end": ""}]
+            with mock.patch.object(epic_claimer, "CACHE_FILE", cache_path), \
+                 mock.patch.object(epic_claimer, "fetch_free_games", return_value=(games, [])), \
+                 mock.patch.object(epic_claimer, "send_windows_toast", return_value=True) as mock_toast:
+                rc = asyncio.run(epic_claimer.run_claim_cycle(cfg, logger, notify_only=True))
+                self.assertEqual(rc, 0)
+                mock_toast.assert_called_once()
+                title_arg = mock_toast.call_args[0][0]
+                self.assertIn("Free on Epic: Cool Free Game", title_arg)
+
+    def test_configure_schedule_interactive_reordered_choices(self):
+        # Choice [1] (Enter default) -> logon_only
+        cfg1 = dict(epic_claimer.DEFAULT_CONFIG)
+        cfg1["schedule"] = dict(epic_claimer.DEFAULT_SCHEDULE)
+        with mock.patch("builtins.input", side_effect=["", ""]), \
+             mock.patch.object(epic_claimer, "install_schedule", return_value=True) as mock_install, \
+             redirect_stdout(io.StringIO()):
+            epic_claimer._configure_schedule_interactive(cfg1, epic_claimer.STRINGS["en"], "en", False)
+        self.assertEqual(cfg1["schedule"]["mode"], "logon_only")
+        self.assertTrue(cfg1["schedule"]["on_logon"])
+        self.assertTrue(cfg1["schedule"]["enabled"])
+        mock_install.assert_called_once()
+
+        # Choice [2] -> daily + on_logon with custom time
+        cfg2 = dict(epic_claimer.DEFAULT_CONFIG)
+        cfg2["schedule"] = dict(epic_claimer.DEFAULT_SCHEDULE)
+        with mock.patch("builtins.input", side_effect=["y", "2", "21:15"]), \
+             mock.patch.object(epic_claimer, "install_schedule", return_value=True), \
+             redirect_stdout(io.StringIO()):
+            epic_claimer._configure_schedule_interactive(cfg2, epic_claimer.STRINGS["en"], "en", False)
+        self.assertEqual(cfg2["schedule"]["mode"], "daily")
+        self.assertTrue(cfg2["schedule"]["on_logon"])
+        self.assertEqual(cfg2["schedule"]["time"], "21:15")
+        self.assertTrue(cfg2["schedule"]["enabled"])
+
+    def test_clear_login_profile_removes_temp_dir(self):
+        with tempfile.TemporaryDirectory() as parent:
+            prof = os.path.join(parent, "fake_profile")
+            os.makedirs(os.path.join(prof, "Default"))
+            with open(os.path.join(prof, "Default", "Cookies"), "wb") as fh:
+                fh.write(b"cookie-data")
+
+            with mock.patch.object(epic_claimer, "cleanup_profile_browser") as mock_clean:
+                gone = epic_claimer.clear_login_profile(prof)
+
+            mock_clean.assert_called_once_with(prof)
+            self.assertTrue(gone)
+            self.assertFalse(os.path.exists(prof))
+
+    def test_reset_all_data_cleans_files_logs_and_profile(self):
+        with tempfile.TemporaryDirectory() as parent:
+            app_dir = os.path.join(parent, "app")
+            prof_dir = os.path.join(parent, "profile")
+            ss_dir = os.path.join(app_dir, "screenshots")
+            os.makedirs(ss_dir)
+            os.makedirs(prof_dir)
+
+            cfg_p = os.path.join(app_dir, "config.json")
+            hist_p = os.path.join(app_dir, "epic_history.json")
+            log_p = os.path.join(app_dir, "epic_claimer.log")
+            log1_p = os.path.join(app_dir, "epic_claimer.log.1")
+            ss_p = os.path.join(ss_dir, "shot.png")
+            prof_file = os.path.join(prof_dir, "session.dat")
+
+            for p in (cfg_p, hist_p, log_p, log1_p, ss_p, prof_file):
+                with open(p, "w", encoding="utf-8") as fh:
+                    fh.write("data")
+
+            # Attach an active FileHandler to verify Windows lock release before delete
+            logger = logging.getLogger("epic_claimer")
+            fh_handler = logging.FileHandler(log_p, encoding="utf-8")
+            logger.addHandler(fh_handler)
+
+            with mock.patch.object(epic_claimer, "cleanup_profile_browser") as mock_clean:
+                summary = epic_claimer.reset_all_data(
+                    app_dir=app_dir,
+                    profile_dir=prof_dir,
+                    remove_task=False,
+                    lang="en",
+                )
+
+            mock_clean.assert_called_once_with(prof_dir)
+            self.assertTrue(summary["config"])
+            self.assertTrue(summary["history"])
+            self.assertTrue(summary["screenshots"])
+            self.assertTrue(summary["profile"])
+            self.assertFalse(summary["task_removed"])
+            self.assertIn("epic_claimer.log", summary["logs"])
+            self.assertIn("epic_claimer.log.1", summary["logs"])
+
+            self.assertFalse(os.path.exists(cfg_p))
+            self.assertFalse(os.path.exists(hist_p))
+            self.assertFalse(os.path.exists(ss_dir))
+            self.assertFalse(os.path.exists(log_p))
+            self.assertFalse(os.path.exists(log1_p))
+            self.assertFalse(os.path.exists(prof_dir))
+
+    def test_cli_new_flags_and_test_notifications(self):
+        args = epic_claimer.parse_args(["--test-notify", "--logout", "--reset", "--yes"])
+        self.assertTrue(args.test_notify)
+        self.assertTrue(args.logout)
+        self.assertTrue(args.reset)
+        self.assertTrue(args.yes)
+
+        cfg = dict(epic_claimer.DEFAULT_CONFIG)
+        cfg["windows_notifications"] = True
+        cfg["discord_webhook_url"] = "https://discord.com/api/webhooks/123456789012345678/abcDEF_123456-xyz"
+        with mock.patch.object(epic_claimer, "is_windows_toast_enabled", return_value=False), \
+             mock.patch.object(epic_claimer, "send_windows_toast", return_value=True) as mock_toast, \
+             mock.patch.object(epic_claimer, "send_test_notification", return_value=(True, "ok")) as mock_disc, \
+             redirect_stdout(buf := io.StringIO()):
+            res = epic_claimer.run_test_notifications(cfg, lang="en")
+        mock_toast.assert_called_once()
+        mock_disc.assert_called_once()
+        self.assertEqual(res, {"windows_toast": True, "discord": True})
+        self.assertIn("turned OFF in Windows Settings", buf.getvalue())
+
+    def test_cli_tray_menu_pause_flags(self):
+        args = epic_claimer.parse_args(["--tray", "--menu", "--pause"])
+        self.assertTrue(args.tray)
+        self.assertTrue(args.menu)
+        self.assertTrue(args.pause)
+
+    def test_read_single_key_fallback_and_validation(self):
+        # Default returned on empty input
+        with mock.patch("builtins.input", side_effect=[""]):
+            self.assertEqual(epic_claimer.read_single_key("Choice: ", ("1", "2"), default="1"), "1")
+
+        # Invalid inputs rejected until a valid key (case-insensitive) is supplied
+        with mock.patch("builtins.input", side_effect=["9", "x", "Y"]):
+            self.assertEqual(epic_claimer.read_single_key("Confirm? ", ("y", "n"), default="n"), "y")
+
+        # Full yes/no words still work in fallback mode
+        with mock.patch("builtins.input", side_effect=["yes"]):
+            self.assertTrue(epic_claimer._ask_yes_no("Proceed? ", default=False))
+        with mock.patch("builtins.input", side_effect=["no"]):
+            self.assertFalse(epic_claimer._ask_yes_no("Proceed? ", default=True))
+
+    def test_tray_app_struct_sizes_and_icon_dib(self):
+        nid = tray_app.NOTIFYICONDATAW()
+        cb_size = ctypes.sizeof(nid)
+        if ctypes.sizeof(ctypes.c_void_p) == 8:
+            self.assertEqual(cb_size, 976)
+        else:
+            self.assertGreaterEqual(cb_size, 952)
+
+        dib = tray_app._build_blue_icon_dib()
+        # 40-byte BITMAPINFOHEADER + 16*16*4 XOR + 16*4 AND = 1128 bytes
+        self.assertEqual(len(dib), 1128)
+
+    def test_tray_schedule_due_logic(self):
+        now_10_05 = datetime(2026, 12, 14, 10, 5)
+        now_09_55 = datetime(2026, 12, 14, 9, 55)
+
+        # Disabled -> never due
+        self.assertFalse(tray_app.is_schedule_due({"enabled": False, "mode": "daily", "time": "10:00"}, now_10_05))
+
+        # Logon-only -> handled on startup, not periodic loop
+        self.assertFalse(tray_app.is_schedule_due({"enabled": True, "mode": "logon_only"}, now_10_05))
+
+        # Daily: before target time -> False
+        daily_sched = {"enabled": True, "mode": "daily", "time": "10:00"}
+        self.assertFalse(tray_app.is_schedule_due(daily_sched, now_09_55, last_run_date=None))
+        # Daily: at/after target time and not run today -> True
+        self.assertTrue(tray_app.is_schedule_due(daily_sched, now_10_05, last_run_date=date(2026, 12, 13)))
+        # Daily: already ran today -> False
+        self.assertFalse(tray_app.is_schedule_due(daily_sched, now_10_05, last_run_date=date(2026, 12, 14)))
+
+        # Interval: first run -> True; too soon -> False; >= 6h -> True
+        int_sched = {"enabled": True, "mode": "interval", "interval_hours": 6}
+        self.assertTrue(tray_app.is_schedule_due(int_sched, now_10_05, last_run_ts=None))
+        self.assertFalse(tray_app.is_schedule_due(int_sched, now_10_05, last_run_ts=(now_10_05 - timedelta(hours=5)).timestamp()))
+        self.assertTrue(tray_app.is_schedule_due(int_sched, now_10_05, last_run_ts=(now_10_05 - timedelta(hours=6, minutes=1)).timestamp()))
+
+    def test_run_claim_cycle_closes_browser_and_cleans_profile_unconditionally(self):
+        logger = logging.getLogger("test_epic_claimer_cleanup")
+        logger.addHandler(logging.NullHandler())
+
+        sent_methods = []
+
+        class FakeCDP:
+            def __init__(self, ws):
+                pass
+
+            async def send(self, method, params=None, timeout=10):
+                sent_methods.append(method)
+                return {}
+
+        class FakeWS:
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, exc_type, exc, tb):
+                return False
+
+        fake_proc = mock.MagicMock()
+        fake_proc.wait.return_value = 0
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_path = os.path.join(tmpdir, "epic_history.json")
+            cfg = dict(epic_claimer.DEFAULT_CONFIG)
+            cfg["discord_webhook_url"] = ""
+            cfg["windows_notifications"] = False
+            games = [{"id": "g-clean", "title": "Cleanup Test Game", "end": ""}]
+
+            with mock.patch.object(epic_claimer, "CACHE_FILE", cache_path), \
+                 mock.patch.object(epic_claimer, "fetch_free_games", return_value=(games, [])), \
+                 mock.patch.object(epic_claimer, "find_browser", return_value="C:\\fake\\msedge.exe"), \
+                 mock.patch.object(epic_claimer, "get_free_port", return_value=9222), \
+                 mock.patch.object(epic_claimer, "launch_browser", return_value=fake_proc), \
+                 mock.patch.object(epic_claimer, "get_page_target", return_value={"webSocketDebuggerUrl": "ws://127.0.0.1:9222/page/1"}), \
+                 mock.patch.object(epic_claimer.websockets, "connect", return_value=FakeWS()), \
+                 mock.patch.object(epic_claimer, "CDPClient", FakeCDP), \
+                 mock.patch.object(epic_claimer, "has_epic_auth_cookies", new=mock.AsyncMock(return_value=(True, ["EPIC_SSO"]))), \
+                 mock.patch.object(epic_claimer, "claim_single_game", new=mock.AsyncMock(return_value={"status": "already_owned"})), \
+                 mock.patch.object(epic_claimer, "cleanup_profile_browser") as mock_clean:
+                summary = {}
+                rc = asyncio.run(epic_claimer.run_claim_cycle(cfg, logger, notify_only=False, summary_out=summary))
+
+            self.assertEqual(rc, 0)
+            self.assertIn("Browser.close", sent_methods)
+            mock_clean.assert_called_once_with(epic_claimer.PROFILE_DIR)
+            self.assertEqual(summary["already_owned_titles"], ["Cleanup Test Game"])
+
+    def test_settings_gui_import_and_validation(self):
+        import settings_gui
+
+        self.assertEqual(set(settings_gui.GUI_STRINGS["en"].keys()), set(settings_gui.GUI_STRINGS["th"].keys()))
+
+        self.assertEqual(settings_gui.schedule_to_choice_key({"mode": "logon_only", "on_logon": True}), "logon_only")
+        self.assertEqual(settings_gui.schedule_to_choice_key({"mode": "daily", "on_logon": True}), "logon_daily")
+        self.assertEqual(settings_gui.schedule_to_choice_key({"mode": "daily", "on_logon": False}), "daily_only")
+        self.assertEqual(settings_gui.schedule_to_choice_key({"mode": "interval", "on_logon": True}), "logon_interval")
+
+        # Valid daily schedule + valid webhook
+        ok, err, sched = settings_gui.validate_settings_form(
+            True, "logon_daily", "9:30", "6", "https://discord.com/api/webhooks/123456/abcdef_123", lang="en"
+        )
+        self.assertTrue(ok)
+        self.assertEqual(err, "")
+        self.assertEqual(sched, {"enabled": True, "on_logon": True, "mode": "daily", "time": "09:30", "interval_hours": 6})
+
+        # Invalid time
+        ok, err, sched = settings_gui.validate_settings_form(True, "daily_only", "25:99", "6", "", lang="en")
+        self.assertFalse(ok)
+        self.assertIn("HH:MM", err)
+        self.assertIsNone(sched)
+
+        # Invalid interval
+        ok, err, sched = settings_gui.validate_settings_form(True, "logon_interval", "10:00", "25", "", lang="en")
+        self.assertFalse(ok)
+        self.assertIn("1", err)
+        self.assertIsNone(sched)
+
+        # Invalid webhook
+        ok, err, sched = settings_gui.validate_settings_form(False, "logon_only", "10:00", "6", "https://example.com/hook", lang="en")
+        self.assertFalse(ok)
+        self.assertTrue(bool(err))
+        self.assertIsNone(sched)
+
+    def test_start_menu_shortcuts_install_remove_and_reset(self):
+        if os.name != "nt":
+            self.skipTest("Windows Start Menu shortcuts are Windows-only")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            ok = epic_claimer.install_start_menu_shortcuts(lang="en", programs_dir=tmpdir)
+            self.assertTrue(ok)
+            folder = os.path.join(tmpdir, epic_claimer.START_MENU_FOLDER)
+            for name in (
+                "Epic Games Auto-Claimer.lnk",
+                "Settings.lnk",
+                "Switch Account.lnk",
+                "Reset & Uninstall.lnk",
+            ):
+                self.assertTrue(os.path.isfile(os.path.join(folder, name)), f"Missing shortcut: {name}")
+
+            self.assertTrue(epic_claimer.remove_start_menu_shortcuts(programs_dir=tmpdir))
+            self.assertFalse(os.path.exists(folder))
+            self.assertFalse(epic_claimer.remove_start_menu_shortcuts(programs_dir=tmpdir))
+
+            # Verify reset_all_data removes Start Menu shortcuts too
+            self.assertTrue(epic_claimer.install_start_menu_shortcuts(lang="en", programs_dir=tmpdir))
+            app_dir = os.path.join(tmpdir, "app")
+            os.makedirs(app_dir, exist_ok=True)
+            with mock.patch.object(epic_claimer, "cleanup_profile_browser"):
+                summary = epic_claimer.reset_all_data(
+                    app_dir=app_dir,
+                    profile_dir=os.path.join(tmpdir, "prof"),
+                    remove_task=False,
+                    remove_shortcuts=True,
+                    programs_dir=tmpdir,
+                    lang="en",
+                )
+            self.assertTrue(summary["shortcuts_removed"])
+            self.assertFalse(os.path.exists(folder))
+
+    def test_parse_args_settings_and_gui_flags(self):
+        args_settings = epic_claimer.parse_args(["--settings"])
+        self.assertTrue(args_settings.settings)
+        self.assertFalse(args_settings.gui)
+
+        args_logout = epic_claimer.parse_args(["--logout", "--gui"])
+        self.assertTrue(args_logout.logout)
+        self.assertTrue(args_logout.gui)
+
+        args_reset = epic_claimer.parse_args(["--reset", "--gui", "--yes"])
+        self.assertTrue(args_reset.reset)
+        self.assertTrue(args_reset.gui)
+        self.assertTrue(args_reset.yes)
+
+        args_hist = epic_claimer.parse_args(["--history", "--gui"])
+        self.assertTrue(args_hist.history)
+        self.assertTrue(args_hist.gui)
+
+    def test_is_gui_build_and_null_stdout_safety(self):
+        with mock.patch.object(epic_claimer.sys, "frozen", False, create=True):
+            self.assertFalse(epic_claimer.is_gui_build())
+        with mock.patch.object(epic_claimer.sys, "frozen", True, create=True), \
+             mock.patch.object(epic_claimer.sys, "stdout", None), \
+             mock.patch.object(epic_claimer.sys, "stdin", io.StringIO()):
+            self.assertTrue(epic_claimer.is_gui_build())
+            # cprint must not raise when sys.stdout is None
+            epic_claimer.cprint("silent message")
+        with mock.patch.object(epic_claimer.sys, "frozen", True, create=True), \
+             mock.patch.object(epic_claimer.sys, "stdout", io.StringIO()), \
+             mock.patch.object(epic_claimer.sys, "stdin", None):
+            self.assertTrue(epic_claimer.is_gui_build())
+        with mock.patch.object(epic_claimer.sys, "frozen", True, create=True), \
+             mock.patch.object(epic_claimer.sys, "stdout", io.StringIO()), \
+             mock.patch.object(epic_claimer.sys, "stdin", io.StringIO()):
+            self.assertFalse(epic_claimer.is_gui_build())
+
+    def test_setup_logging_with_none_stdout(self):
+        logger = logging.getLogger("epic_claimer")
+        orig_handlers = list(logger.handlers)
+        for h in orig_handlers:
+            logger.removeHandler(h)
+        try:
+            with tempfile.TemporaryDirectory() as tmpdir:
+                log_path = os.path.join(tmpdir, "test_gui.log")
+                with mock.patch.object(epic_claimer.sys, "stdout", None):
+                    configured = epic_claimer.setup_logging(log_path=log_path)
+                file_handlers = [h for h in configured.handlers if isinstance(h, logging.handlers.RotatingFileHandler)]
+                stream_only_handlers = [
+                    h for h in configured.handlers
+                    if type(h) is logging.StreamHandler
+                ]
+                self.assertEqual(len(file_handlers), 1)
+                self.assertEqual(len(stream_only_handlers), 0)
+                configured.info("gui build log test")
+                for h in list(configured.handlers):
+                    h.close()
+                    configured.removeHandler(h)
+                with open(log_path, "r", encoding="utf-8") as fh:
+                    self.assertIn("gui build log test", fh.read())
+        finally:
+            for h in list(logger.handlers):
+                logger.removeHandler(h)
+            for h in orig_handlers:
+                logger.addHandler(h)
+
+    def test_gui_build_routing_and_history_window_smoke(self):
+        import settings_gui
+
+        # Verify open_history_window & first_run strings/signature
+        self.assertTrue(callable(settings_gui.open_history_window))
+        self.assertIn("header_sub_first_run", settings_gui.GUI_STRINGS["en"])
+        self.assertIn("btn_save_first_run", settings_gui.GUI_STRINGS["en"])
+        self.assertIn("btn_sign_in", settings_gui.GUI_STRINGS["th"])
+
+        # has_saved_login_profile check
+        with tempfile.TemporaryDirectory() as tmpdir:
+            self.assertFalse(settings_gui.has_saved_login_profile(os.path.join(tmpdir, "missing")))
+            os.makedirs(os.path.join(tmpdir, "Default", "Network"), exist_ok=True)
+            with open(os.path.join(tmpdir, "Default", "Network", "Cookies"), "w", encoding="utf-8") as fh:
+                fh.write("cookie-data")
+            self.assertTrue(settings_gui.has_saved_login_profile(tmpdir))
+
+        # --history --gui opens standalone history window
+        with mock.patch.object(settings_gui, "open_history_window", return_value=True) as mock_hist, \
+             mock.patch.object(tray_app, "hide_console_window"):
+            rc = epic_claimer.main(["--history", "--gui"])
+        self.assertEqual(rc, 0)
+        mock_hist.assert_called_once()
+
+        # GUI build first run: no config -> open_settings_gui(first_run=True), then launches tray if saved
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg_path = os.path.join(tmpdir, "config.json")
+
+            def _fake_save(first_run=False):
+                self.assertTrue(first_run)
+                with open(cfg_path, "w", encoding="utf-8") as fh:
+                    fh.write('{"language": "en"}')
+                return True
+
+            with mock.patch.object(epic_claimer, "CONFIG_FILE", cfg_path), \
+                 mock.patch.object(epic_claimer, "is_gui_build", return_value=True), \
+                 mock.patch.object(settings_gui, "open_settings_gui", side_effect=_fake_save) as mock_gui, \
+                 mock.patch.object(tray_app, "is_tray_already_running", return_value=False), \
+                 mock.patch.object(epic_claimer, "_launch_tray_detached") as mock_tray:
+                rc = epic_claimer.main([])
+            self.assertEqual(rc, 0)
+            mock_gui.assert_called_once_with(first_run=True)
+            mock_tray.assert_called_once()
+
+            # GUI build second launch when tray is ALREADY running -> opens settings GUI
+            with mock.patch.object(epic_claimer, "CONFIG_FILE", cfg_path), \
+                 mock.patch.object(epic_claimer, "is_gui_build", return_value=True), \
+                 mock.patch.object(tray_app, "is_tray_already_running", return_value=True), \
+                 mock.patch.object(settings_gui, "open_settings_gui", return_value=True) as mock_gui2:
+                rc = epic_claimer.main([])
+            self.assertEqual(rc, 0)
+            mock_gui2.assert_called_once_with()
+
+    def test_tray_is_already_running_helper(self):
+        # Verify helper exists and returns bool cleanly
+        res = tray_app.is_tray_already_running()
+        self.assertIsInstance(res, bool)
+
+    def test_app_icon_asset_and_resolver(self):
+        import struct
+
+        icon_path = epic_claimer.get_app_icon_path()
+        self.assertTrue(icon_path, "get_app_icon_path() should resolve assets/app_icon.ico")
+        self.assertTrue(os.path.isfile(icon_path))
+        self.assertTrue(icon_path.lower().endswith(os.path.join("assets", "app_icon.ico").lower()))
+
+        with open(icon_path, "rb") as fh:
+            data = fh.read()
+        self.assertTrue(data.startswith(b"\x00\x00\x01\x00"), "ICO header must start with 00 00 01 00")
+        _reserved, ico_type, count = struct.unpack_from("<HHH", data, 0)
+        self.assertEqual(ico_type, 1)
+        self.assertEqual(count, 4)
+
+        sizes = []
+        for idx in range(count):
+            w, h, _cc, _res, _planes, _bpp, size_bytes, offset = struct.unpack_from(
+                "<BBBBHHII", data, 6 + idx * 16
+            )
+            sizes.append((256 if w == 0 else w, 256 if h == 0 else h))
+            self.assertEqual(data[offset:offset + 8], b"\x89PNG\r\n\x1a\n")
+            self.assertGreater(size_bytes, 0)
+        self.assertEqual(sizes, [(16, 16), (32, 32), (48, 48), (256, 256)])
+
+        # Verify _MEIPASS frozen resolution
+        with tempfile.TemporaryDirectory() as tmpdir:
+            meipass_assets = os.path.join(tmpdir, "assets")
+            os.makedirs(meipass_assets, exist_ok=True)
+            fake_ico = os.path.join(meipass_assets, "app_icon.ico")
+            with open(fake_ico, "wb") as fh:
+                fh.write(data[:16])
+            with mock.patch.object(epic_claimer.sys, "_MEIPASS", tmpdir, create=True):
+                self.assertEqual(epic_claimer.get_app_icon_path(), fake_ico)
+
+    def test_cli_ui_visible_width_ansi_and_thai(self):
+        import cli_ui
+
+        # ANSI escape sequences must count as 0 width
+        colored = "\033[38;2;0;120;242m\033[1mEpic Blue\033[0m"
+        self.assertEqual(cli_ui.visible_width(colored), len("Epic Blue"))
+        self.assertEqual(cli_ui.visible_width("\033[48;2;0;120;242m[1]\033[0m"), 3)
+
+        # Thai combining vowels & tone marks must count as 0 width
+        self.assertEqual(cli_ui.visible_width("ตั้งค่า"), 4)
+        self.assertEqual(cli_ui.visible_width("ในไลบรารี"), 8)
+        self.assertEqual(cli_ui.visible_width("กู้คืน"), 3)
+        self.assertEqual(cli_ui.visible_width("\033[32mตั้งค่า\033[0m"), 4)
+
+        # pad_right must pad to exact visible width
+        padded = cli_ui.pad_right("ตั้งค่า", 10)
+        self.assertEqual(cli_ui.visible_width(padded), 10)
+
+    def test_cli_ui_draw_card_alignment_invariant_en_and_th(self):
+        import cli_ui
+
+        en_card = cli_ui.draw_card(
+            "Actions",
+            [
+                cli_ui.draw_option("1", "Check & Claim Free Games Now", recommended=True),
+                "\033[38;2;46;204;113m✓ [Claimed]\033[0m Very Long Game Title That Should Wrap Cleanly Across Multiple Lines Inside The Card Border",
+                cli_ui.draw_option("8", "Reset & Uninstall", danger=True),
+            ],
+            width=64,
+            echo=False,
+        )
+        en_rows = en_card.splitlines()
+        self.assertGreaterEqual(len(en_rows), 5)
+        for row in en_rows:
+            self.assertEqual(cli_ui.visible_width(row), 64, f"EN row misaligned: {row!r}")
+
+        th_card = cli_ui.draw_card(
+            "ตั้งค่า & กู้คืน",
+            [
+                cli_ui.draw_option("1", "ตรวจสอบและกดรับเกมฟรีตอนนี้", desc="ในไลบรารี", recommended=True),
+                "กู้คืนข้อมูลทั้งหมดในไลบรารีและตั้งค่าระบบรับเกมฟรีอัตโนมัติแบบไม่ต้องกังวลเรื่องความกว้างของกรอบ",
+                cli_ui.draw_option("8", "รีเซ็ตข้อมูลทั้งหมดและลบงานตั้งเวลา", danger=True),
+            ],
+            width=64,
+            echo=False,
+        )
+        th_rows = th_card.splitlines()
+        self.assertGreaterEqual(len(th_rows), 5)
+        for row in th_rows:
+            self.assertEqual(cli_ui.visible_width(row), 64, f"TH row misaligned: {row!r}")
+
+        # Header alignment invariant with Thai status pills
+        hdr = cli_ui.draw_header(
+            "Epic Games Auto-Claimer  ·  เมนูหลัก",
+            subtitle="ตั้งค่าในไลบรารีและกู้คืน",
+            status_pills=[("โหมด", "รับเกมอัตโนมัติ", ""), ("บัญชี", "เข้าสู่ระบบแล้ว", ""), ("รับแล้ว", "5", "")],
+            width=64,
+            echo=False,
+        )
+        for row in hdr.splitlines():
+            self.assertEqual(cli_ui.visible_width(row), 64, f"Header row misaligned: {row!r}")
+
+    def test_cli_ui_draw_stepper_and_null_stdout_safety(self):
+        import cli_ui
+
+        rendered = cli_ui.draw_stepper(2, ["Account", "Notify", "Window", "Schedule"], echo=False)
+        plain = cli_ui.strip_ansi(rendered)
+        self.assertIn("✓ 1. Account", plain)
+        self.assertIn("● 2. Notify", plain)
+        self.assertIn("○ 3. Window", plain)
+        self.assertIn("○ 4. Schedule", plain)
+
+        # Null stdout safety (GUI builds)
+        with mock.patch.object(cli_ui.sys, "stdout", None):
+            self.assertFalse(cli_ui.set_console_title("Test"))
+            cli_ui.clear_screen()
+            cli_ui.draw_header("Silent")
+            cli_ui.draw_stepper(1, ["A", "B"])
+            cli_ui.draw_card("Silent", ["line"])
+            cli_ui.print_badge("ok", "done")
+
+    def test_settings_gui_webview_ui_and_bridge(self):
+        import re
+        import settings_gui
+
+        # App metadata constants
+        self.assertTrue(settings_gui.APP_VERSION)
+        self.assertTrue(settings_gui.APP_AUTHOR)
+        self.assertTrue(settings_gui.APP_GITHUB_URL)
+        self.assertTrue(settings_gui.APP_LICENSE)
+        self.assertEqual(
+            settings_gui.NAV_TABS,
+            ("dashboard", "history", "settings", "account", "about"),
+        )
+
+        # get_ui_html_path() resolves ui/index.html in source and frozen _MEIPASS modes
+        html_path = settings_gui.get_ui_html_path()
+        self.assertTrue(os.path.isfile(html_path), f"Missing UI HTML: {html_path}")
+        self.assertTrue(html_path.lower().endswith(os.path.join("ui", "index.html").lower()))
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            frozen_ui = os.path.join(tmpdir, "ui")
+            os.makedirs(frozen_ui, exist_ok=True)
+            fake_html = os.path.join(frozen_ui, "index.html")
+            with open(fake_html, "w", encoding="utf-8") as fh:
+                fh.write("<html></html>")
+            with mock.patch.object(settings_gui.sys, "_MEIPASS", tmpdir, create=True):
+                self.assertEqual(settings_gui.get_ui_html_path(), os.path.abspath(fake_html))
+
+        # Validate ui/index.html structure: 5 pages, EN & TH translations, zero external CDN links
+        with open(html_path, "r", encoding="utf-8") as fh:
+            html = fh.read()
+        for page_id in ("page-dashboard", "page-history", "page-settings", "page-account", "page-about"):
+            self.assertIn(f'id="{page_id}"', html)
+        self.assertIn("I18N", html)
+        self.assertIn("แดชบอร์ด", html)
+        self.assertIn("Dashboard", html)
+        self.assertIn("get_free_games", html)
+        for token in (
+            'id="onboarding-overlay"',
+            'id="btn-onb-signin"',
+            'id="btn-onb-notify"',
+            'id="onb-sel-browser"',
+            'id="onb-browser-picker"',
+            'id="sel-browser-icon"',
+            'class="onb-trust-pills"',
+            'class="card-icon-badge',
+            'id="save-guard-hint"',
+            "getBrowserBrandSvg",
+            "BROWSER_PNG_ICONS",
+            "browser-brand-img",
+            "data:image/png;base64,",
+            "_svgGradSeq",
+            "updateBrowserVisuals",
+            "max-width: 520px",
+            "grid-template-columns: repeat(2, minmax(0, 1fr))",
+            "browser-pill",
+            "app-logo-sb-bg",
+            "app-logo-about-bg",
+            "app-logo-onb-bg",
+            "text-overflow: ellipsis",
+            "updateSaveButtonState",
+            "handleOnboardingSignIn",
+            "handleOnboardingNotifyOnly",
+        ):
+            self.assertIn(token, html)
+        self.assertNotIn("${b.name} — ${b.path}", html)
+        self.assertIsNone(re.search(r'<script[^>]+src=["\']https?://', html, re.IGNORECASE))
+        self.assertIsNone(re.search(r'<link[^>]+href=["\']https?://', html, re.IGNORECASE))
+
+        # Dict payload support in validate_settings_form
+        ok, err, sched = settings_gui.validate_settings_form({
+            "sched_enabled": True,
+            "sched_choice": "logon_interval",
+            "time": "10:00",
+            "interval_hours": "8",
+            "discord_webhook_url": "",
+            "language": "th",
+        })
+        self.assertTrue(ok)
+        self.assertEqual(err, "")
+        self.assertEqual(sched["mode"], "interval")
+        self.assertEqual(sched["interval_hours"], 8)
+
+        # SettingsBridge.get_initial_state() & save_settings()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg_path = os.path.join(tmpdir, "config.json")
+            cache_path = os.path.join(tmpdir, "epic_history.json")
+            prof_dir = os.path.join(tmpdir, "profile")
+            with mock.patch.object(epic_claimer, "CONFIG_FILE", cfg_path), \
+                 mock.patch.object(epic_claimer, "CACHE_FILE", cache_path), \
+                 mock.patch.object(epic_claimer, "PROFILE_DIR", prof_dir), \
+                 mock.patch.object(notifier, "is_windows_toast_enabled", return_value=True), \
+                 mock.patch.object(epic_claimer, "install_schedule", return_value=True), \
+                 mock.patch.object(epic_claimer, "remove_schedule"), \
+                 mock.patch.object(epic_claimer, "install_start_menu_shortcuts", return_value=True):
+                bridge = settings_gui.SettingsBridge(first_run=True, initial_tab="settings")
+                init = bridge.get_initial_state()
+                self.assertTrue(init["first_run"])
+                self.assertEqual(init["initial_tab"], "settings")
+                self.assertEqual(init["app"]["version"], settings_gui.APP_VERSION)
+                self.assertEqual(init["app"]["author"], settings_gui.APP_AUTHOR)
+                self.assertEqual(init["app"]["github_url"], settings_gui.APP_GITHUB_URL)
+                self.assertEqual(init["claimed_count"], 0)
+                self.assertFalse(init["signed_in"])
+                self.assertTrue(init["toast_enabled"])
+                self.assertIsInstance(init["history"], list)
+                self.assertIsInstance(init["browsers"], list)
+
+                # First-run auto_claim MUST be rejected when no login profile exists
+                res_blocked = bridge.save_settings({
+                    "language": "th",
+                    "mode": "auto_claim",
+                    "browser_path": "",
+                    "hide_window": True,
+                    "windows_notifications": True,
+                    "discord_webhook_url": "",
+                    "sched_enabled": True,
+                    "sched_choice": "logon_only",
+                    "time": "10:00",
+                    "interval_hours": "6",
+                    "start_menu_shortcuts": True,
+                })
+                self.assertFalse(res_blocked["ok"])
+                self.assertTrue(res_blocked.get("error"))
+                self.assertFalse(os.path.isfile(cfg_path))
+
+                # First-run notify_only MUST succeed without login
+                res_notify = bridge.save_settings({
+                    "language": "en",
+                    "mode": "notify_only",
+                    "browser_path": "",
+                    "hide_window": True,
+                    "windows_notifications": True,
+                    "discord_webhook_url": "",
+                    "sched_enabled": True,
+                    "sched_choice": "logon_only",
+                    "time": "10:00",
+                    "interval_hours": "6",
+                    "start_menu_shortcuts": True,
+                })
+                self.assertTrue(res_notify["ok"])
+                self.assertTrue(os.path.isfile(cfg_path))
+
+                # Once a saved login profile exists, first-run auto_claim succeeds
+                os.makedirs(prof_dir, exist_ok=True)
+                with open(os.path.join(prof_dir, "Local State"), "w", encoding="utf-8") as fh:
+                    fh.write("{}")
+                res_authed = bridge.save_settings({
+                    "language": "th",
+                    "mode": "auto_claim",
+                    "browser_path": "",
+                    "hide_window": True,
+                    "windows_notifications": True,
+                    "discord_webhook_url": "",
+                    "sched_enabled": True,
+                    "sched_choice": "logon_only",
+                    "time": "10:00",
+                    "interval_hours": "6",
+                    "start_menu_shortcuts": True,
+                })
+                self.assertTrue(res_authed["ok"])
+                self.assertTrue(os.path.isfile(cfg_path))
+
+
+if __name__ == "__main__":
+    unittest.main()

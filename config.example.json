@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "country": "TH",
+  "mode": "auto_claim",
+  "discord_webhook_url": "",
+  "windows_notifications": true,
+  "notify_new_freebies": true,
+  "notify_on_error": true,
+  "hide_window": true,
+  "max_screenshots": 30,
+  "browser_path": "",
+  "start_menu_shortcuts": true,
+  "schedule": {
+    "enabled": false,
+    "on_logon": true,
+    "mode": "logon_only",
+    "time": "10:00",
+    "interval_hours": 6
+  }
+}

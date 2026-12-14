@@ -1,0 +1,20 @@
+# Local user configuration & personal history (NEVER commit!)
+config.json
+config.json.tmp
+epic_history.json
+epic_history.json.tmp
+
+# Runtime outputs & isolated browser profiles
+screenshots/
+*.log
+*.log.*
+.epic_auto_claim_profile/
+
+# Python & PyInstaller artifacts
+__pycache__/
+*.py[cod]
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/

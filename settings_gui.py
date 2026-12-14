@@ -1,0 +1,718 @@
+import asyncio
+import ctypes
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+import sys
+import threading
+import time
+import webbrowser
+
+# =============================================================================
+# App Metadata — Edit your name & GitHub URL below before publishing/building!
+# =============================================================================
+APP_VERSION = "1.0.0"
+APP_AUTHOR = "xPondDuckz"
+APP_GITHUB_URL = "https://github.com/xPondDuckz/epic-games-auto-claimer"
+APP_LICENSE = "MIT License"
+
+SETTINGS_MUTEX_NAME = "Local\\EpicGamesAutoClaimerSettings"
+ERROR_ALREADY_EXISTS = 183
+WINDOW_TITLE = "Epic Games Auto-Claimer"
+
+SCHEDULE_CHOICES = ("logon_only", "logon_daily", "logon_interval", "daily_only")
+NAV_TABS = ("dashboard", "history", "settings", "account", "about")
+
+_ACTIVE_WINDOW = None
+
+GUI_STRINGS = {
+    "en": {
+        "win_title": WINDOW_TITLE,
+        "header_sub_first_run": "First-Time Setup • Sign in & save to start",
+        "btn_save_first_run": "Save & Start in System Tray",
+        "btn_sign_in": "Sign in to Epic Games",
+        "err_webhook": "Invalid Discord Webhook URL (must start with https://discord.com/api/webhooks/...).",
+        "err_time": "Invalid daily time. Use 24-hour HH:MM format (e.g. 10:00).",
+        "err_interval": "Interval must be a whole number between 1 and 24 hours.",
+        "err_login_required": "Please sign in to Epic Games first to enable Auto-Claim (or switch to Notify-Only mode).",
+        "status_test_ok": "Test notification sent!",
+        "status_test_warn": "Test completed with warnings: {detail}",
+        "status_check_claimed": "Claimed: {titles}",
+        "status_check_owned": "All current free games are already in your library.",
+        "status_check_none": "No active free games found right now.",
+        "status_check_auth": "Session expired — please sign in to Epic Games again.",
+        "status_check_err": "Check failed: {detail}",
+        "status_login_ok": "Signed in successfully{user}!",
+        "status_login_fail": "Sign-in cancelled or timed out.",
+        "no_browser_found": "No supported Chromium browser found.",
+        "security_summary": (
+            "• Zero Password Storage: Logins stay exclusively inside your local isolated browser profile.\n"
+            "• Minimal Network Surface: Connects only to Epic Games Store API & optional Discord Webhook.\n"
+            "• 100% Local & Open Source: No telemetry, no analytics, no remote servers.\n"
+            "• Full Uninstall: Use Account & Reset -> Reset All & Uninstall to remove all local data."
+        ),
+    },
+    "th": {
+        "win_title": WINDOW_TITLE,
+        "header_sub_first_run": "ตั้งค่าเริ่มต้น • เข้าสู่ระบบและกดบันทึกเพื่อเริ่มทำงาน",
+        "btn_save_first_run": "บันทึกและเริ่มทำงานที่ System Tray",
+        "btn_sign_in": "เข้าสู่ระบบ Epic Games",
+        "err_webhook": "ลิงก์ Discord Webhook ไม่ถูกต้อง (ต้องขึ้นต้นด้วย https://discord.com/api/webhooks/...)",
+        "err_time": "รูปแบบเวลาไม่ถูกต้อง กรุณาใช้รูปแบบ 24 ชั่วโมง HH:MM (เช่น 10:00)",
+        "err_interval": "ระยะเวลาต้องเป็นตัวเลขจำนวนเต็มระหว่าง 1 ถึง 24 ชั่วโมง",
+        "err_login_required": "กรุณาเข้าสู่ระบบ Epic Games ก่อนบันทึกโหมดรับอัตโนมัติ (หรือเปลี่ยนเป็นโหมดแจ้งเตือนอย่างเดียว)",
+        "status_test_ok": "ส่งการแจ้งเตือนทดสอบเรียบร้อยแล้ว!",
+        "status_test_warn": "ทดสอบเสร็จสิ้นพร้อมคำเตือน: {detail}",
+        "status_check_claimed": "กดรับเกมสำเร็จ: {titles}",
+        "status_check_owned": "เกมแจกฟรีทั้งหมดมีอยู่ในคลังของคุณแล้ว",
+        "status_check_none": "ไม่พบเกมแจกฟรีในขณะนี้",
+        "status_check_auth": "เซสชันหมดอายุ — กรุณาเข้าสู่ระบบ Epic Games ใหม่",
+        "status_check_err": "ตรวจสอบล้มเหลว: {detail}",
+        "status_login_ok": "เข้าสู่ระบบสำเร็จ{user}!",
+        "status_login_fail": "ยกเลิกการเข้าสู่ระบบหรือหมดเวลา",
+        "no_browser_found": "ไม่พบเบราว์เซอร์ Chromium ที่รองรับในเครื่อง",
+        "security_summary": (
+            "• ไม่เก็บรหัสผ่าน: ข้อมูลการเข้าสู่ระบบอยู่เฉพาะในโฟลเดอร์โปรไฟล์เบราว์เซอร์แยกอิสระบนเครื่องของคุณ\n"
+            "• เชื่อมต่อเฉพาะที่จำเป็น: เชื่อมต่อเฉพาะ Epic Games Store API และ Discord Webhook (ถ้าตั้งค่า)\n"
+            "• ทำงานในเครื่อง 100% & โอเพนซอร์ส: ไม่มี Telemetry ไม่ส่งข้อมูลออกภายนอก\n"
+            "• ลบข้อมูลทั้งหมดได้ทันที: ไปที่ บัญชี & รีเซ็ต -> รีเซ็ตทั้งหมด & ถอนการติดตั้ง"
+        ),
+    },
+}
+
+
+def get_ui_html_path():
+    """Resolve ui/index.html cleanly in both PyInstaller frozen (_MEIPASS) and source mode."""
+    candidates = []
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass:
+        candidates.append(os.path.join(meipass, "ui", "index.html"))
+    if getattr(sys, "frozen", False):
+        candidates.append(os.path.join(os.path.dirname(sys.executable), "ui", "index.html"))
+    candidates.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui", "index.html"))
+    candidates.append(os.path.join(os.getcwd(), "ui", "index.html"))
+
+    for path in candidates:
+        if os.path.isfile(path):
+            return os.path.abspath(path)
+    return os.path.abspath(candidates[-2])
+
+
+def schedule_to_choice_key(schedule):
+    import epic_claimer
+
+    s = epic_claimer._normalize_schedule(schedule)
+    if s["mode"] == "daily":
+        return "logon_daily" if s["on_logon"] else "daily_only"
+    if s["mode"] == "interval":
+        return "logon_interval"
+    return "logon_only"
+
+
+def validate_settings_form(
+    sched_enabled,
+    sched_choice_key=None,
+    time_str="10:00",
+    interval_str="6",
+    webhook_url="",
+    lang="en",
+):
+    """Validate settings form inputs and return (ok, error_msg, schedule_dict).
+
+    Accepts either a single dict payload or positional/keyword arguments.
+    """
+    if isinstance(sched_enabled, dict):
+        data = sched_enabled
+        sched_enabled = bool(data.get("sched_enabled", True))
+        sched_choice_key = data.get("sched_choice", "logon_only")
+        time_str = data.get("time", "10:00")
+        interval_str = data.get("interval_hours", "6")
+        webhook_url = data.get("discord_webhook_url", "")
+        lang = data.get("language", lang or "en")
+
+    import epic_claimer
+    import notifier
+
+    t = GUI_STRINGS.get(lang, GUI_STRINGS["en"])
+    wh = (webhook_url or "").strip()
+    if wh and not notifier.validate_webhook_url(wh):
+        return False, t["err_webhook"], None
+
+    choice = sched_choice_key if sched_choice_key in SCHEDULE_CHOICES else "logon_only"
+    parsed_time = epic_claimer.parse_time_hhmm((str(time_str or "")).strip())
+    if sched_enabled and choice in ("logon_daily", "daily_only"):
+        if not parsed_time:
+            return False, t["err_time"], None
+    else:
+        parsed_time = parsed_time or "10:00"
+
+    raw_int = str(interval_str or "").strip()
+    if sched_enabled and choice == "logon_interval":
+        if not (raw_int.isascii() and raw_int.isdigit() and 1 <= int(raw_int) <= 24):
+            return False, t["err_interval"], None
+        interval_hours = int(raw_int)
+    else:
+        interval_hours = int(raw_int) if (raw_int.isascii() and raw_int.isdigit() and 1 <= int(raw_int) <= 24) else 6
+
+    if choice == "logon_only":
+        mode, on_logon = "logon_only", True
+    elif choice == "logon_daily":
+        mode, on_logon = "daily", True
+    elif choice == "daily_only":
+        mode, on_logon = "daily", False
+    else:
+        mode, on_logon = "interval", True
+
+    sched = {
+        "enabled": bool(sched_enabled),
+        "on_logon": on_logon,
+        "mode": mode,
+        "time": parsed_time,
+        "interval_hours": interval_hours,
+    }
+    return True, "", sched
+
+
+def has_saved_login_profile(profile_dir=None):
+    """Return True if the isolated browser profile directory exists and has session data."""
+    import epic_claimer
+
+    pdir = profile_dir if profile_dir is not None else epic_claimer.PROFILE_DIR
+    if not pdir or not os.path.isdir(pdir):
+        return False
+    candidates = (
+        os.path.join(pdir, "Default", "Network", "Cookies"),
+        os.path.join(pdir, "Default", "Cookies"),
+        os.path.join(pdir, "Local State"),
+    )
+    return any(os.path.isfile(path) for path in candidates)
+
+
+def _load_history_rows(lang="en"):
+    import epic_claimer
+    from epic_api import format_local_date
+
+    cache = epic_claimer.load_cache(epic_claimer.CACHE_FILE)
+    meta = cache.get("_meta") if isinstance(cache.get("_meta"), dict) else {}
+    last_iso = meta.get("last_checked_at")
+    last_checked = format_local_date(last_iso, lang=lang) if last_iso else ""
+
+    items = [
+        (gid, entry)
+        for gid, entry in cache.items()
+        if gid != "_meta" and isinstance(entry, dict)
+    ]
+
+    def _sort_key(pair):
+        entry = pair[1]
+        ts = entry.get("claimed_at") or entry.get("notified_at") or ""
+        return ts
+
+    items.sort(key=_sort_key, reverse=True)
+
+    rows = []
+    claimed_count = 0
+    for gid, entry in items:
+        is_claimed = bool(entry.get("claimed"))
+        if is_claimed:
+            claimed_count += 1
+            status = "claimed"
+        elif entry.get("last_error"):
+            status = "failed"
+        else:
+            status = "pending"
+        ts_iso = entry.get("claimed_at") or entry.get("notified_at")
+        rows.append({
+            "id": gid,
+            "title": entry.get("title") or gid,
+            "status": status,
+            "date": format_local_date(ts_iso, lang=lang) if ts_iso else "-",
+            "error": entry.get("last_error") or "",
+        })
+
+    return rows, claimed_count, last_checked
+
+
+def _apply_native_window_chrome(window_title=WINDOW_TITLE):
+    """Apply Windows 11 Dark Titlebar (DwmSetWindowAttribute 20) and custom app icon (WM_SETICON)."""
+    if os.name != "nt":
+        return False
+    try:
+        import epic_claimer
+
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        dwmapi = ctypes.WinDLL("dwmapi", use_last_error=True)
+
+        hwnd = 0
+        for _ in range(15):
+            hwnd = user32.FindWindowW(None, window_title)
+            if hwnd:
+                break
+            time.sleep(0.08)
+        if not hwnd:
+            return False
+
+        # Windows 11/10 Dark Titlebar
+        val = ctypes.c_int(1)
+        for attr in (20, 19):
+            res = dwmapi.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(val), ctypes.sizeof(val))
+            if res == 0:
+                break
+
+        # Custom Window Icon (WM_SETICON)
+        icon_path = epic_claimer.get_app_icon_path()
+        if icon_path and os.path.isfile(icon_path):
+            IMAGE_ICON = 1
+            LR_LOADFROMFILE = 0x00000010
+            LR_DEFAULTSIZE = 0x00000040
+            WM_SETICON = 0x0080
+            ICON_SMALL = 0
+            ICON_BIG = 1
+            hicon_big = user32.LoadImageW(None, icon_path, IMAGE_ICON, 32, 32, LR_LOADFROMFILE)
+            hicon_small = user32.LoadImageW(None, icon_path, IMAGE_ICON, 16, 16, LR_LOADFROMFILE | LR_DEFAULTSIZE)
+            if hicon_big:
+                user32.SendMessageW(hwnd, WM_SETICON, ICON_BIG, hicon_big)
+            if hicon_small:
+                user32.SendMessageW(hwnd, WM_SETICON, ICON_SMALL, hicon_small)
+        return True
+    except Exception:
+        return False
+
+
+def _bring_existing_settings_to_front():
+    if os.name != "nt":
+        return False
+    try:
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        hwnd = user32.FindWindowW(None, WINDOW_TITLE)
+        if hwnd:
+            user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+            user32.SetForegroundWindow(hwnd)
+            return True
+    except Exception:
+        pass
+    return False
+
+
+class SettingsBridge:
+    """Python <-> JS API exposed to ui/index.html via pywebview."""
+
+    def __init__(self, on_saved=None, on_reset=None, first_run=False, initial_tab=None):
+        self._window = None
+        self._on_saved = on_saved
+        self._on_reset = on_reset
+        self._first_run = bool(first_run)
+        self._initial_tab = initial_tab if initial_tab in NAV_TABS else None
+        self._busy_lock = threading.Lock()
+
+    def attach_window(self, window):
+        self._window = window
+
+    def _close_window(self):
+        if self._window is not None:
+            try:
+                self._window.destroy()
+            except Exception:
+                pass
+
+    def get_initial_state(self):
+        import browser_cdp
+        import epic_claimer
+        import notifier
+
+        cfg = epic_claimer.load_config(epic_claimer.CONFIG_FILE)
+        lang = cfg.get("language", "en")
+        if lang not in GUI_STRINGS:
+            lang = "en"
+
+        browsers = [
+            {"name": name, "path": path}
+            for name, path in (browser_cdp.list_installed_browsers() or [])
+        ]
+        rows, claimed_count, last_checked = _load_history_rows(lang=lang)
+        sched = epic_claimer._normalize_schedule(cfg.get("schedule"))
+
+        return {
+            "config": {
+                "language": lang,
+                "country": cfg.get("country", "TH" if lang == "th" else "US"),
+                "mode": cfg.get("mode", "auto_claim"),
+                "browser_path": cfg.get("browser_path", ""),
+                "hide_window": bool(cfg.get("hide_window", True)),
+                "windows_notifications": bool(cfg.get("windows_notifications", True)),
+                "discord_webhook_url": cfg.get("discord_webhook_url", ""),
+                "schedule": sched,
+                "start_menu_shortcuts": bool(cfg.get("start_menu_shortcuts", True)),
+            },
+            "sched_choice": schedule_to_choice_key(sched),
+            "browsers": browsers,
+            "claimed_count": claimed_count,
+            "last_checked": last_checked,
+            "signed_in": has_saved_login_profile(),
+            "toast_enabled": notifier.is_windows_toast_enabled(),
+            "history": rows,
+            "profile_dir": epic_claimer.PROFILE_DIR,
+            "app": {
+                "version": APP_VERSION,
+                "author": APP_AUTHOR,
+                "github_url": APP_GITHUB_URL,
+                "license": APP_LICENSE,
+            },
+            "first_run": self._first_run,
+            "initial_tab": self._initial_tab,
+        }
+
+    def get_free_games(self, lang="en", country="US"):
+        import epic_api
+        import epic_claimer
+
+        lang = "th" if lang == "th" else "en"
+        country = (country or ("TH" if lang == "th" else "US")).upper()
+        try:
+            active, _upcoming = epic_api.fetch_free_games(lang=lang, country=country, timeout=12)
+            cache = epic_claimer.load_cache(epic_claimer.CACHE_FILE)
+            out = []
+            for g in active:
+                gid = g.get("id")
+                entry = cache.get(gid) if isinstance(cache.get(gid), dict) else {}
+                out.append({
+                    "id": gid,
+                    "title": g.get("title") or "Untitled",
+                    "url": g.get("url") or "",
+                    "formatted_price": g.get("formatted_price") or "",
+                    "image": g.get("image") or "",
+                    "end_formatted": epic_api.format_local_date(g.get("end"), lang=lang),
+                    "owned": bool(entry.get("claimed")),
+                })
+            return {"ok": True, "games": out}
+        except Exception as exc:
+            return {"ok": False, "games": [], "error": str(exc)}
+
+    def get_history(self, lang="en"):
+        lang = "th" if lang == "th" else "en"
+        rows, claimed_count, last_checked = _load_history_rows(lang=lang)
+        return {
+            "ok": True,
+            "rows": rows,
+            "claimed_count": claimed_count,
+            "last_checked": last_checked,
+        }
+
+    def browse_browser(self):
+        if self._window is None:
+            return {"ok": False, "path": ""}
+        try:
+            import webview
+
+            dialog_type = (
+                webview.FileDialog.OPEN
+                if hasattr(webview, "FileDialog")
+                else webview.OPEN_DIALOG
+            )
+            result = self._window.create_file_dialog(
+                dialog_type,
+                allow_multiple=False,
+                file_types=("Executable (*.exe)", "All files (*.*)"),
+            )
+            if result and len(result) > 0:
+                return {"ok": True, "path": str(result[0])}
+        except Exception as exc:
+            return {"ok": False, "path": "", "error": str(exc)}
+        return {"ok": False, "path": ""}
+
+    def save_settings(self, payload):
+        import epic_claimer
+
+        data = payload if isinstance(payload, dict) else {}
+        lang = "th" if data.get("language") == "th" else "en"
+        ok, err, sched = validate_settings_form(data, lang=lang)
+        if not ok:
+            return {"ok": False, "error": err}
+
+        cfg = epic_claimer.load_config(epic_claimer.CONFIG_FILE)
+        mode_key = "notify_only" if data.get("mode") == "notify_only" else "auto_claim"
+        if self._first_run and mode_key == "auto_claim" and not has_saved_login_profile():
+            return {"ok": False, "error": GUI_STRINGS[lang]["err_login_required"]}
+        want_shortcuts = bool(data.get("start_menu_shortcuts", True))
+
+        cfg["language"] = lang
+        cfg["country"] = "TH" if lang == "th" else "US"
+        cfg["mode"] = mode_key
+        cfg["browser_path"] = str(data.get("browser_path") or "").strip()
+        cfg["hide_window"] = bool(data.get("hide_window", True))
+        cfg["windows_notifications"] = bool(data.get("windows_notifications", True))
+        cfg["discord_webhook_url"] = str(data.get("discord_webhook_url") or "").strip()
+        cfg["schedule"] = sched
+        cfg["start_menu_shortcuts"] = want_shortcuts
+
+        epic_claimer.save_config(cfg, epic_claimer.CONFIG_FILE)
+
+        had_warning = False
+        if sched["enabled"]:
+            if not epic_claimer.install_schedule(
+                lang=lang, notify_only=(mode_key == "notify_only"), schedule=sched
+            ):
+                had_warning = True
+        else:
+            epic_claimer.remove_schedule(lang=lang)
+
+        if os.name == "nt":
+            if want_shortcuts:
+                if not epic_claimer.install_start_menu_shortcuts(lang=lang):
+                    had_warning = True
+            else:
+                epic_claimer.remove_start_menu_shortcuts()
+
+        if callable(self._on_saved):
+            try:
+                self._on_saved(cfg)
+            except Exception:
+                pass
+
+        if self._first_run:
+            threading.Timer(0.15, self._close_window).start()
+
+        return {"ok": True, "warning": had_warning, "schedule": sched}
+
+    def check_now(self):
+        import epic_claimer
+
+        if not self._busy_lock.acquire(blocking=False):
+            return {"ok": False, "level": "warn", "message": "Another operation is already running."}
+        try:
+            cfg = epic_claimer.load_config(epic_claimer.CONFIG_FILE)
+            lang = "th" if cfg.get("language") == "th" else "en"
+            t = GUI_STRINGS[lang]
+            logger = epic_claimer.setup_logging()
+            summary = {}
+            rc = asyncio.run(
+                epic_claimer.run_claim_cycle(
+                    cfg,
+                    logger,
+                    notify_only=(cfg.get("mode") == "notify_only"),
+                    summary_out=summary,
+                )
+            )
+            rows, claimed_count, last_checked = _load_history_rows(lang=lang)
+            if summary.get("auth_expired") or rc == 2:
+                msg, level, ok = t["status_check_auth"], "warn", False
+            elif summary.get("error") or rc == 1:
+                msg = t["status_check_err"].format(detail=summary.get("error") or "error")
+                level, ok = "err", False
+            elif summary.get("claimed_titles"):
+                msg = t["status_check_claimed"].format(titles=", ".join(summary["claimed_titles"]))
+                level, ok = "ok", True
+            elif summary.get("active_count", 0) == 0:
+                msg, level, ok = t["status_check_none"], "info", True
+            else:
+                msg, level, ok = t["status_check_owned"], "ok", True
+
+            return {
+                "ok": ok,
+                "level": level,
+                "message": msg,
+                "summary": summary,
+                "history": rows,
+                "claimed_count": claimed_count,
+                "last_checked": last_checked,
+            }
+        except Exception as exc:
+            return {"ok": False, "level": "err", "message": str(exc)}
+        finally:
+            self._busy_lock.release()
+
+    def sign_in(self, lang="en", browser_path=""):
+        import epic_claimer
+
+        lang = "th" if lang == "th" else "en"
+        t = GUI_STRINGS[lang]
+        if not self._busy_lock.acquire(blocking=False):
+            return {"ok": False, "account_name": "", "message": "Another operation is already running."}
+        try:
+            cfg = epic_claimer.load_config(epic_claimer.CONFIG_FILE)
+            resolved = (browser_path or "").strip() or epic_claimer.find_browser(cfg.get("browser_path", ""))
+            if not resolved:
+                return {"ok": False, "account_name": "", "message": t["no_browser_found"]}
+            logger = epic_claimer.setup_logging()
+            logged_in, account_name = asyncio.run(
+                epic_claimer.wait_for_login(
+                    resolved, epic_claimer.PROFILE_DIR, lang=lang, timeout=300, logger=logger
+                )
+            )
+            if logged_in:
+                suffix = f" ({account_name})" if account_name else ""
+                return {
+                    "ok": True,
+                    "account_name": account_name or "",
+                    "message": t["status_login_ok"].format(user=suffix),
+                }
+            return {"ok": False, "account_name": "", "message": t["status_login_fail"]}
+        except Exception as exc:
+            return {"ok": False, "account_name": "", "message": f"Login error: {exc}"}
+        finally:
+            self._busy_lock.release()
+
+    def logout_account(self):
+        import epic_claimer
+
+        epic_claimer.clear_login_profile(epic_claimer.PROFILE_DIR)
+        return {"ok": True}
+
+    def reset_all(self):
+        import epic_claimer
+
+        cfg = epic_claimer.load_config(epic_claimer.CONFIG_FILE)
+        lang = "th" if cfg.get("language") == "th" else "en"
+        epic_claimer.reset_all_data(
+            app_dir=epic_claimer.APP_DIR,
+            profile_dir=epic_claimer.PROFILE_DIR,
+            remove_task=True,
+            remove_shortcuts=True,
+            lang=lang,
+        )
+        if callable(self._on_reset):
+            try:
+                self._on_reset()
+            except Exception:
+                pass
+        threading.Timer(0.15, self._close_window).start()
+        return {"ok": True}
+
+    def test_notification(self, lang="en", win_notify=True, webhook_url=""):
+        import notifier
+
+        lang = "th" if lang == "th" else "en"
+        t = GUI_STRINGS[lang]
+        warnings = []
+        if win_notify:
+            if not notifier.send_windows_toast_test(lang=lang):
+                warnings.append("Windows Toast failed")
+        wh = (webhook_url or "").strip()
+        if wh:
+            if not notifier.validate_webhook_url(wh):
+                warnings.append(t["err_webhook"])
+            else:
+                ok, detail = notifier.send_test_notification(wh, lang=lang)
+                if not ok:
+                    warnings.append(f"Discord: {detail}")
+        if warnings:
+            return {"ok": False, "message": t["status_test_warn"].format(detail="; ".join(warnings))}
+        return {"ok": True, "message": t["status_test_ok"]}
+
+    def open_screenshots(self):
+        import epic_claimer
+
+        os.makedirs(epic_claimer.SCREENSHOT_DIR, exist_ok=True)
+        if hasattr(os, "startfile"):
+            os.startfile(epic_claimer.SCREENSHOT_DIR)
+        return {"ok": True}
+
+    def open_win_notifications(self):
+        try:
+            if hasattr(os, "startfile"):
+                os.startfile("ms-settings:notifications")
+            return {"ok": True}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def open_external_url(self, url):
+        target = str(url or "").strip()
+        if not (target.startswith("https://") or target.startswith("http://")):
+            return {"ok": False, "error": "Unsupported URL scheme"}
+        try:
+            webbrowser.open(target)
+            return {"ok": True}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def open_security_doc(self):
+        import epic_claimer
+
+        cfg = epic_claimer.load_config(epic_claimer.CONFIG_FILE)
+        lang = "th" if cfg.get("language") == "th" else "en"
+        candidates = [
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), "SECURITY.md"),
+            os.path.join(os.getcwd(), "SECURITY.md"),
+        ]
+        meipass = getattr(sys, "_MEIPASS", None)
+        if meipass:
+            candidates.insert(0, os.path.join(meipass, "SECURITY.md"))
+        if getattr(sys, "frozen", False):
+            candidates.insert(0, os.path.join(os.path.dirname(sys.executable), "SECURITY.md"))
+        for path in candidates:
+            if os.path.isfile(path) and hasattr(os, "startfile"):
+                try:
+                    os.startfile(path)
+                    return {"opened": True}
+                except Exception:
+                    break
+        return {"opened": False, "summary": GUI_STRINGS[lang]["security_summary"]}
+
+
+def open_settings_gui(on_saved=None, on_reset=None, first_run=False, initial_tab=None):
+    """Open the modern WebView2 Settings & Dashboard desktop app with single-window guard."""
+    global _ACTIVE_WINDOW
+
+    if _ACTIVE_WINDOW is not None:
+        _bring_existing_settings_to_front()
+        return True
+
+    mutex_handle = None
+    kernel32 = None
+    if os.name == "nt":
+        try:
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            mutex_handle = kernel32.CreateMutexW(None, False, SETTINGS_MUTEX_NAME)
+            if ctypes.get_last_error() == ERROR_ALREADY_EXISTS:
+                if mutex_handle:
+                    kernel32.CloseHandle(mutex_handle)
+                _bring_existing_settings_to_front()
+                return True
+        except Exception:
+            mutex_handle = None
+
+    try:
+        import epic_claimer
+        import webview
+
+        html_path = get_ui_html_path()
+        url = Path(html_path).as_uri()
+        bridge = SettingsBridge(
+            on_saved=on_saved,
+            on_reset=on_reset,
+            first_run=first_run,
+            initial_tab=initial_tab,
+        )
+        window = webview.create_window(
+            WINDOW_TITLE,
+            url=url,
+            js_api=bridge,
+            width=1040,
+            height=700,
+            min_size=(880, 600),
+            background_color="#080B10",
+        )
+        bridge.attach_window(window)
+        _ACTIVE_WINDOW = window
+
+        def _on_loaded():
+            _apply_native_window_chrome(WINDOW_TITLE)
+
+        icon_path = epic_claimer.get_app_icon_path()
+        start_kwargs = {"gui": "edgechromium"}
+        if icon_path and os.path.isfile(icon_path):
+            start_kwargs["icon"] = icon_path
+        webview.start(_on_loaded, **start_kwargs)
+        return True
+    finally:
+        _ACTIVE_WINDOW = None
+        if mutex_handle and kernel32 is not None:
+            try:
+                kernel32.CloseHandle(mutex_handle)
+            except Exception:
+                pass
+
+
+def open_history_window(lang=None):
+    """Open the desktop app directly on the History tab."""
+    return open_settings_gui(initial_tab="history")
