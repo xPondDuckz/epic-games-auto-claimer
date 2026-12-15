@@ -1053,6 +1053,9 @@ class TestClaimerUtilities(unittest.TestCase):
             "_svgGradSeq",
             "updateBrowserVisuals",
             "max-width: 520px",
+            "onb-mode-tabs",
+            "btn-onb-cancel",
+            "from_onboarding",
             "grid-template-columns: repeat(2, minmax(0, 1fr))",
             "browser-pill",
             "app-logo-sb-bg",
@@ -1316,6 +1319,182 @@ class TestClaimerUtilities(unittest.TestCase):
             self.assertFalse(res["ok"])
             self.assertEqual(res["status"], "auth_expired")
             self.assertFalse(res["logged_in"])
+
+    def test_flexibility_toggles_and_safe_mode_polish(self):
+        import asyncio
+        import settings_gui
+
+        # 1. _capture_screenshot with screenshot_dir=None skips CDP completely
+        fake_cdp = mock.AsyncMock()
+        ss = asyncio.run(browser_cdp._capture_screenshot(fake_cdp, None, "claimed", "demo"))
+        self.assertIsNone(ss)
+        fake_cdp.send.assert_not_called()
+
+        # 2. run_claim_cycle auto_open_store_on_new in notify_only mode
+        fake_games = [
+            {"id": "g1", "title": "Free Hit", "url": "https://store.epicgames.com/p/free-hit", "end": "2026-12-24T16:00:00Z"}
+        ]
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cache_path = os.path.join(tmpdir, "cache.json")
+            logger = logging.getLogger("test_flex")
+            cfg_off = dict(epic_claimer.DEFAULT_CONFIG, mode="notify_only", auto_open_store_on_new=False, windows_notifications=False)
+            with mock.patch.object(epic_claimer, "CACHE_FILE", cache_path), \
+                 mock.patch.object(epic_claimer, "fetch_free_games", return_value=(fake_games, [])), \
+                 mock.patch("webbrowser.open") as mock_open:
+                rc = asyncio.run(epic_claimer.run_claim_cycle(cfg_off, logger, notify_only=True))
+            self.assertEqual(rc, 0)
+            mock_open.assert_not_called()
+
+            os.remove(cache_path)
+            cfg_on = dict(epic_claimer.DEFAULT_CONFIG, mode="notify_only", auto_open_store_on_new=True, windows_notifications=False)
+            with mock.patch.object(epic_claimer, "CACHE_FILE", cache_path), \
+                 mock.patch.object(epic_claimer, "fetch_free_games", return_value=(fake_games, [])), \
+                 mock.patch("webbrowser.open") as mock_open:
+                rc = asyncio.run(epic_claimer.run_claim_cycle(cfg_on, logger, notify_only=True))
+            self.assertEqual(rc, 0)
+            mock_open.assert_called_once_with("https://store.epicgames.com/p/free-hit")
+
+            # 3. SettingsBridge.check_now() in notify_only mode returns status="found"
+            cfg_path = os.path.join(tmpdir, "config.json")
+            epic_claimer.save_config(cfg_off, cfg_path)
+
+            async def _fake_safe_cycle(cfg, logger, notify_only=False, summary_out=None, notify_fn=None):
+                if summary_out is not None:
+                    summary_out["active_count"] = 1
+                    summary_out["active_titles"] = ["Free Hit"]
+                return 0
+
+            with mock.patch.object(epic_claimer, "CONFIG_FILE", cfg_path), \
+                 mock.patch.object(epic_claimer, "CACHE_FILE", cache_path), \
+                 mock.patch.object(epic_claimer, "run_claim_cycle", side_effect=_fake_safe_cycle):
+                bridge = settings_gui.SettingsBridge()
+                res = bridge.check_now()
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["status"], "found")
+            self.assertIn("Free Hit", res["message"])
+
+            # 4. SettingsBridge.save_settings() persists all new flexibility toggles
+            with mock.patch.object(epic_claimer, "CONFIG_FILE", cfg_path), \
+                 mock.patch.object(epic_claimer, "install_schedule", return_value=True), \
+                 mock.patch.object(epic_claimer, "remove_schedule", return_value=True), \
+                 mock.patch.object(epic_claimer, "install_start_menu_shortcuts", return_value=True), \
+                 mock.patch.object(epic_claimer, "remove_start_menu_shortcuts", return_value=True):
+                bridge = settings_gui.SettingsBridge()
+                saved = bridge.save_settings({
+                    "language": "th",
+                    "mode": "notify_only",
+                    "capture_screenshots": False,
+                    "auto_open_store_on_new": True,
+                    "notify_new_freebies": False,
+                    "notify_on_error": False,
+                    "sched_enabled": False,
+                    "start_menu_shortcuts": False,
+                })
+            self.assertTrue(saved["ok"])
+            reloaded = epic_claimer.load_config(cfg_path)
+            self.assertFalse(reloaded["capture_screenshots"])
+            self.assertTrue(reloaded["auto_open_store_on_new"])
+            self.assertFalse(reloaded["notify_new_freebies"])
+            self.assertFalse(reloaded["notify_on_error"])
+
+        # 5. UI contains mode-aware containers & onboarding fix
+        with open(settings_gui.get_ui_html_path(), "r", encoding="utf-8") as fh:
+            html = fh.read()
+        for token in (
+            'id="safe-mode-only-settings"',
+            'id="auto-claim-only-settings"',
+            'id="chk-capture-ss"',
+            'id="chk-auto-open-store"',
+            'id="chk-notify-new"',
+            'id="chk-notify-err"',
+            'id="btn-dash-open-store"',
+            'id="onb-tab-safe"',
+            'id="onb-tab-auto"',
+            'id="btn-onb-cancel"',
+            "const shouldShowOnboarding = state.firstRun && !state.onboardingDismissed;",
+        ):
+            self.assertIn(token, html)
+
+    def test_onboarding_cancel_and_one_click_autosave(self):
+        import threading
+        import settings_gui
+        import tray_app
+
+        bridge = settings_gui.SettingsBridge(first_run=True)
+        self.assertFalse(bridge._login_cancel_event.is_set())
+        res_cancel = bridge.cancel_sign_in()
+        self.assertTrue(res_cancel["ok"])
+        self.assertTrue(bridge._login_cancel_event.is_set())
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg_path = os.path.join(tmpdir, "config.json")
+            cache_path = os.path.join(tmpdir, "epic_history.json")
+            prof_dir = os.path.join(tmpdir, ".epic_auto_claim_profile")
+            os.makedirs(os.path.join(prof_dir, "Default", "Network"), exist_ok=True)
+            with open(os.path.join(prof_dir, "Default", "Network", "Cookies"), "w", encoding="utf-8") as fh:
+                fh.write("ok")
+            epic_claimer.set_auth_verified(True, account_name="ThaiGamer", cache_path=cache_path)
+
+            # get_initial_state exposes account_name
+            with mock.patch.object(epic_claimer, "CONFIG_FILE", cfg_path), \
+                 mock.patch.object(epic_claimer, "CACHE_FILE", cache_path), \
+                 mock.patch.object(epic_claimer, "PROFILE_DIR", prof_dir):
+                init_state = bridge.get_initial_state()
+            self.assertTrue(init_state["signed_in"])
+            self.assertEqual(init_state["account_name"], "ThaiGamer")
+
+            # save_settings with from_onboarding=True keeps window open, flips _first_run, starts tray
+            with mock.patch.object(epic_claimer, "CONFIG_FILE", cfg_path), \
+                 mock.patch.object(epic_claimer, "install_schedule", return_value=True), \
+                 mock.patch.object(epic_claimer, "remove_schedule", return_value=True), \
+                 mock.patch.object(epic_claimer, "install_start_menu_shortcuts", return_value=True), \
+                 mock.patch.object(epic_claimer, "remove_start_menu_shortcuts", return_value=True), \
+                 mock.patch.object(tray_app, "is_tray_already_running", return_value=False), \
+                 mock.patch.object(epic_claimer, "_launch_tray_detached") as mock_tray, \
+                 mock.patch.object(bridge, "_close_window") as mock_close:
+                res = bridge.save_settings({
+                    "language": "th",
+                    "mode": "notify_only",
+                    "sched_enabled": False,
+                    "start_menu_shortcuts": False,
+                    "from_onboarding": True,
+                })
+            self.assertTrue(res["ok"])
+            self.assertFalse(bridge._first_run)
+            self.assertTrue(os.path.isfile(cfg_path))
+            mock_close.assert_not_called()
+            if os.name == "nt":
+                mock_tray.assert_called_once()
+
+        # wait_for_login accepts cancel_event parameter
+        import inspect
+        sig = inspect.signature(browser_cdp.wait_for_login)
+        self.assertIn("cancel_event", sig.parameters)
+
+    def test_discord_mention_and_empty_test_notification(self):
+        import settings_gui
+
+        self.assertEqual(notifier.sanitize_discord_mention("@here"), "@here")
+        self.assertEqual(notifier.sanitize_discord_mention(" @everyone "), "@everyone")
+        self.assertEqual(notifier.sanitize_discord_mention("<@123456789012345678>"), "<@123456789012345678>")
+        self.assertEqual(notifier.sanitize_discord_mention("<@&987654321098765432>"), "<@&987654321098765432>")
+        self.assertEqual(notifier.sanitize_discord_mention("random text"), "")
+        self.assertEqual(notifier.sanitize_discord_mention("<@123>"), "")
+
+        with mock.patch.object(notifier, "_post_discord", return_value=(True, "HTTP 204")) as mock_post:
+            ok, _ = notifier.send_test_notification(
+                "https://discord.com/api/webhooks/123456789012345678/abcDEF_123456",
+                lang="th",
+                mention="@here",
+            )
+        self.assertTrue(ok)
+        sent_payload = mock_post.call_args[0][1]
+        self.assertEqual(sent_payload.get("content"), "@here")
+
+        bridge = settings_gui.SettingsBridge()
+        res_empty = bridge.test_notification(lang="th", win_notify=False, webhook_url="")
+        self.assertFalse(res_empty["ok"])
+        self.assertIn("Discord Webhook", res_empty["message"])
 
 
 if __name__ == "__main__":

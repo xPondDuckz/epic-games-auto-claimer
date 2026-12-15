@@ -872,6 +872,119 @@
     border-radius: 6px;
   }
   .pw-eye:hover { color: var(--heading); background: rgba(255, 255, 255, 0.06); }
+  .pw-eye.is-visible { color: #38BDF8; }
+
+  /* Discord Live Message Preview */
+  .dc-preview-wrap {
+    margin-top: 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #1E1F22;
+    padding: 12px 14px;
+  }
+  .dc-preview-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .dc-msg {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: #2B2D31;
+    border-radius: 10px;
+    padding: 11px 12px;
+    text-align: left;
+  }
+  .dc-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1A8CFF, #0052CC);
+    color: #FFFFFF;
+    font-weight: 800;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .dc-body { flex: 1; min-width: 0; }
+  .dc-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #F2F3F5;
+    margin-bottom: 4px;
+  }
+  .dc-bot-tag {
+    background: #5865F2;
+    color: #FFFFFF;
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 4px;
+    letter-spacing: 0.03em;
+  }
+  .dc-time {
+    font-size: 11px;
+    font-weight: 400;
+    color: #949BA4;
+  }
+  .dc-mention-row {
+    margin-bottom: 5px;
+  }
+  .dc-mention-pill {
+    display: inline-block;
+    background: rgba(88, 101, 242, 0.30);
+    color: #C9CDFB;
+    border-radius: 4px;
+    padding: 0 5px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .dc-embed {
+    background: #1E1F22;
+    border-left: 4px solid #0078F2;
+    border-radius: 4px 8px 8px 4px;
+    padding: 9px 11px;
+    font-size: 12px;
+    color: #DBDEE1;
+    line-height: 1.45;
+  }
+  .dc-embed.is-claimed { border-left-color: #2ECC71; }
+  .dc-embed-title {
+    font-weight: 700;
+    color: #00A8FC;
+    font-size: 12.5px;
+    margin-bottom: 3px;
+  }
+  .dc-embed-fields {
+    display: flex;
+    gap: 18px;
+    margin-top: 6px;
+    font-size: 11.5px;
+  }
+  .dc-field-name { color: #949BA4; font-weight: 600; font-size: 11px; }
+  .dc-embed-ss {
+    margin-top: 7px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(46, 204, 113, 0.12);
+    border: 1px solid rgba(46, 204, 113, 0.25);
+    color: #6EE7B7;
+    font-size: 11px;
+    font-weight: 600;
+  }
 
   /* Animated Toggle Switch */
   .switch {
@@ -905,8 +1018,9 @@
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
   }
   .switch input:checked + .slider {
-    background: var(--accent);
-    border-color: #38BDF8;
+    background: #34C759;
+    border-color: #4ADE80;
+    box-shadow: 0 0 10px rgba(52, 199, 89, 0.30);
   }
   .switch input:checked + .slider::before {
     transform: translateX(20px);
@@ -918,6 +1032,23 @@
     grid-template-columns: 1fr 1fr;
     gap: 12px;
     margin-top: 10px;
+  }
+  .sched-fields-wrap {
+    filter: blur(0px);
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    transform-origin: center top;
+    will-change: opacity, filter, transform;
+    transition: opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+                filter 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .sched-fields-wrap.is-disabled {
+    opacity: 0.35;
+    filter: blur(3px);
+    transform: scale(0.985) translateY(-2px);
+    pointer-events: none;
+    user-select: none;
   }
 
   .field-stack { display: flex; flex-direction: column; gap: 5px; min-width: 0; max-width: 100%; }
@@ -1161,14 +1292,189 @@
     max-width: 520px;
     overflow: visible;
     background:
-      radial-gradient(ellipse 68% 34% at 50% 0%, rgba(var(--brand-rgb), 0.16) 0%, transparent 72%),
-      linear-gradient(180deg, rgba(19, 25, 38, 0.96), rgba(13, 18, 28, 0.98));
+      radial-gradient(ellipse 68% 34% at 50% 0%, rgba(var(--brand-rgb), 0.15) 0%, transparent 72%),
+      linear-gradient(180deg, rgba(19, 25, 38, 0.97), rgba(13, 18, 28, 0.99));
     border: 1px solid rgba(var(--brand-rgb), 0.24);
-    border-radius: 20px;
-    padding: 30px 28px 24px;
-    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(var(--brand-rgb), 0.18), 0 0 36px rgba(var(--brand-rgb), 0.14);
+    border-radius: 22px;
+    padding: 18px 26px 20px;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(var(--brand-rgb), 0.16), 0 0 36px rgba(var(--brand-rgb), 0.12);
     text-align: center;
     transition: border-color 0.28s ease, box-shadow 0.28s ease;
+  }
+  .onb-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .onb-top-meta {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+  }
+  .onb-lang-inline {
+    width: 112px;
+    flex-shrink: 0;
+  }
+  .onb-lang-inline .seg-btn {
+    padding: 5px 8px;
+    font-size: 11.5px;
+  }
+  .onb-sub {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .onb-mode-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 4px;
+    margin-top: 18px;
+    border-radius: 13px;
+    background: rgba(8, 12, 20, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+  }
+  .onb-mode-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+  }
+  .onb-mode-tab:hover {
+    color: var(--heading);
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .onb-mode-tab.active.tab-safe {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(16, 185, 129, 0.08));
+    border-color: rgba(16, 185, 129, 0.42);
+    color: #ECFDF5;
+  }
+  .onb-mode-tab.active.tab-auto {
+    background: linear-gradient(135deg, rgba(0, 120, 242, 0.24), rgba(0, 120, 242, 0.09));
+    border-color: rgba(56, 189, 248, 0.40);
+    color: #F0F9FF;
+  }
+  .onb-tab-rec {
+    padding: 2px 6px;
+    border-radius: 99px;
+    font-size: 10px;
+    font-weight: 700;
+    background: rgba(16, 185, 129, 0.24);
+    color: #6EE7B7;
+  }
+  .onb-panel {
+    margin-top: 14px;
+    padding: 18px;
+    border-radius: 15px;
+    border: 1px solid rgba(148, 163, 184, 0.13);
+    background: rgba(15, 21, 33, 0.72);
+    text-align: left;
+  }
+  .onb-panel.onb-panel-safe {
+    border-color: rgba(16, 185, 129, 0.28);
+    background:
+      radial-gradient(ellipse 90% 45% at 18% 0%, rgba(16, 185, 129, 0.11) 0%, transparent 75%),
+      rgba(15, 23, 34, 0.82);
+  }
+  .onb-feature-list {
+    list-style: none;
+    margin: 0 0 16px;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .onb-feature-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 13px;
+    color: #CBD5E1;
+    line-height: 1.45;
+  }
+  .onb-feature-list li svg {
+    width: 15px;
+    height: 15px;
+    color: #34D399;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .btn-safe-cta {
+    width: 100%;
+    height: 44px;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    border-radius: 12px;
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    background: linear-gradient(135deg, #10B981, #059669);
+    color: #FFFFFF;
+    box-shadow: 0 8px 24px rgba(16, 185, 129, 0.26);
+    cursor: pointer;
+    transition: filter 0.16s ease, box-shadow 0.16s ease;
+  }
+  .btn-safe-cta:hover {
+    filter: brightness(1.07);
+    box-shadow: 0 10px 28px rgba(16, 185, 129, 0.36);
+  }
+  .onb-cta-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .onb-cta-row .onb-cta {
+    margin-top: 0;
+    height: 44px;
+    flex: 1;
+  }
+  .onb-cancel-btn {
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    flex-shrink: 0;
+  }
+  .onb-tos-hint {
+    margin-top: 10px;
+    font-size: 11px;
+    color: rgba(251, 191, 36, 0.85);
+    text-align: center;
+    line-height: 1.4;
+  }
+  .onb-trust-footer {
+    margin-top: 16px;
+    padding-top: 13px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .onb-trust-footer .onb-trust-pills {
+    margin-top: 0;
+    gap: 6px;
+  }
+  .onb-trust-footer .onb-trust-pill {
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 500;
+    background: rgba(148, 163, 184, 0.07);
+    border-color: rgba(148, 163, 184, 0.15);
+    color: #94A3B8;
+  }
+  .onb-trust-footer .onb-trust-pill:hover {
+    color: #E2E8F0;
+    border-color: rgba(148, 163, 184, 0.30);
   }
   .onb-card::before {
     content: '';
@@ -1185,17 +1491,17 @@
   }
 
   .onb-logo {
-    width: 60px;
-    height: 60px;
-    margin: 0 auto 16px;
-    border-radius: 17px;
+    width: 52px;
+    height: 52px;
+    margin: 0 auto 12px;
+    border-radius: 15px;
     display: flex;
     align-items: center;
     justify-content: center;
-    filter: drop-shadow(0 0 26px var(--brand-glow));
+    filter: drop-shadow(0 0 24px var(--brand-glow));
     transition: filter 0.28s ease;
   }
-  .onb-logo svg { width: 60px; height: 60px; display: block; }
+  .onb-logo svg { width: 52px; height: 52px; display: block; }
 
   .onb-title {
     font-size: 20.5px;
@@ -1759,7 +2065,15 @@
             <button class="btn btn-primary" id="btn-check-now" onclick="handleCheckNow()">
               <span class="spinner"></span>
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-              <span data-i18n="btn_check_now">Check &amp; Claim Now</span>
+              <span id="btn-check-now-text" data-i18n="btn_check_now">Check &amp; Claim Now</span>
+            </button>
+            <button class="btn hidden" id="btn-dash-open-store" onclick="openExternal('https://store.epicgames.com/free-games')">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              <span data-i18n="btn_open_store">Open Free Games Store</span>
+            </button>
+            <button class="btn hidden" id="btn-dash-switch-mode" onclick="reopenOnboarding('auto')">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+              <span data-i18n="btn_switch_mode_login">Switch Mode / Sign In</span>
             </button>
             <button class="btn" id="btn-dash-signin" onclick="handleSignIn()">
               <span class="spinner"></span>
@@ -1791,6 +2105,19 @@
             <div class="skeleton-card"></div>
             <div class="skeleton-card"></div>
           </div>
+        </div>
+
+        <!-- Upcoming Free Games -->
+        <div class="card hidden" id="upcoming-games-card">
+          <div class="card-title-row">
+            <div class="card-title">
+              <span class="card-icon-badge badge-indigo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </span>
+              <span data-i18n="card_upcoming_games">Coming Next Week</span>
+            </div>
+          </div>
+          <div id="upcoming-games-container" class="games-grid"></div>
         </div>
 
         <!-- 3 KPI Stat Cards -->
@@ -1918,25 +2245,51 @@
             </div>
           </div>
 
-          <div class="form-row" style="flex-direction:column;align-items:stretch;gap:6px">
-            <div class="form-label" data-i18n="lbl_browser">Browser Executable</div>
-            <div class="input-group" style="margin-top:2px">
-              <span class="browser-icon-badge" id="sel-browser-icon" aria-hidden="true"></span>
-              <select class="select" id="sel-browser" onchange="syncBrowserSelection(this.value)"></select>
-              <button class="btn btn-sm" onclick="handleBrowseBrowser()" data-i18n="btn_browse">Browse...</button>
+          <div id="safe-mode-only-settings">
+            <div class="form-row">
+              <div class="form-label-group">
+                <div class="form-label" data-i18n="lbl_auto_open_store">Auto-open store page on new free game</div>
+                <div class="form-hint" data-i18n="hint_auto_open_store">Automatically opens the Epic claim page in your default browser when a new freebie appears.</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="chk-auto-open-store" />
+                <span class="slider"></span>
+              </label>
             </div>
-            <div class="browser-custom-path hidden" id="sel-browser-custom-path"></div>
           </div>
 
-          <div class="form-row">
-            <div class="form-label-group">
-              <div class="form-label" data-i18n="lbl_hide_window">Hide browser window off-screen</div>
-              <div class="form-hint" data-i18n="hint_hide_window">Runs the claiming browser quietly without stealing focus.</div>
+          <div id="auto-claim-only-settings">
+            <div class="form-row" style="flex-direction:column;align-items:stretch;gap:6px">
+              <div class="form-label" data-i18n="lbl_browser">Browser Executable</div>
+              <div class="input-group" style="margin-top:2px">
+                <span class="browser-icon-badge" id="sel-browser-icon" aria-hidden="true"></span>
+                <select class="select" id="sel-browser" onchange="syncBrowserSelection(this.value)"></select>
+                <button class="btn btn-sm" onclick="handleBrowseBrowser()" data-i18n="btn_browse">Browse...</button>
+              </div>
+              <div class="browser-custom-path hidden" id="sel-browser-custom-path"></div>
             </div>
-            <label class="switch">
-              <input type="checkbox" id="chk-hide-window" checked />
-              <span class="slider"></span>
-            </label>
+
+            <div class="form-row">
+              <div class="form-label-group">
+                <div class="form-label" data-i18n="lbl_hide_window">Hide browser window off-screen</div>
+                <div class="form-hint" data-i18n="hint_hide_window">Runs the claiming browser quietly without stealing focus.</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="chk-hide-window" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="form-row">
+              <div class="form-label-group">
+                <div class="form-label" data-i18n="lbl_capture_ss">Save &amp; attach proof screenshots</div>
+                <div class="form-hint" data-i18n="hint_capture_ss">Captures only the Epic Store tab after claiming and attaches it to Discord Webhook alerts.</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="chk-capture-ss" checked onchange="renderDiscordPreview()" />
+                <span class="slider"></span>
+              </label>
+            </div>
           </div>
         </div>
 
@@ -1956,10 +2309,13 @@
               <div class="form-label" data-i18n="lbl_win_notify">Windows Desktop Notifications</div>
               <div class="form-hint" data-i18n="hint_win_notify">Native Windows toast alerts when games are claimed or need attention.</div>
             </div>
-            <label class="switch">
-              <input type="checkbox" id="chk-win-notify" checked />
-              <span class="slider"></span>
-            </label>
+            <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
+              <button type="button" class="btn btn-sm" id="btn-test-toast" onclick="handleTestToast()" data-i18n="btn_test_toast">Test Toast</button>
+              <label class="switch">
+                <input type="checkbox" id="chk-win-notify" checked onchange="syncNotifyButtons()" />
+                <span class="slider"></span>
+              </label>
+            </div>
           </div>
 
           <div class="card-warning hidden" id="toast-warning-box">
@@ -1969,17 +2325,53 @@
             <button class="btn btn-sm" onclick="callApi('open_win_notifications')" data-i18n="btn_win_settings">Open Windows Settings</button>
           </div>
 
+          <div class="form-row">
+            <div class="form-label-group">
+              <div class="form-label" data-i18n="lbl_notify_new">Notify when new free games appear</div>
+              <div class="form-hint" data-i18n="hint_notify_new">Alerts you as soon as weekly freebies are discovered.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="chk-notify-new" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="form-row">
+            <div class="form-label-group">
+              <div class="form-label" data-i18n="lbl_notify_err">Notify on errors or expired session</div>
+              <div class="form-hint" data-i18n="hint_notify_err">Sends an alert if auto-claim fails or requires re-login (throttled once per 24h).</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="chk-notify-err" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
           <div class="form-row" style="flex-direction:column;align-items:stretch;gap:6px;margin-top:8px">
             <div class="form-label" data-i18n="lbl_webhook">Discord Webhook URL (Optional)</div>
             <div class="input-group" style="margin-top:2px">
               <div class="pw-wrap">
-                <input type="password" class="input" id="inp-webhook" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" />
-                <button type="button" class="pw-eye" id="btn-toggle-webhook" onclick="toggleWebhookVisibility()" title="Show/Hide">
-                  <svg id="eye-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <input type="password" class="input" id="inp-webhook" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" oninput="syncNotifyButtons()" />
+                <button type="button" class="pw-eye" id="btn-toggle-webhook" onclick="toggleWebhookVisibility()" title="Show / Hide URL" aria-label="Show or hide webhook URL">
+                  <svg id="eye-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
                 </button>
               </div>
-              <button class="btn btn-sm" id="btn-test-notify" onclick="handleTestNotify()" data-i18n="btn_test_notify">Test Notification</button>
+              <button class="btn btn-sm" id="btn-test-notify" onclick="handleTestNotify()" disabled data-i18n="btn_test_discord">Test Discord</button>
             </div>
+          </div>
+
+          <div class="form-row" style="flex-direction:column;align-items:stretch;gap:6px;margin-top:6px">
+            <div class="form-label" data-i18n="lbl_discord_mention">Discord Mention / Ping (Optional)</div>
+            <div class="inline-grid">
+              <select class="select" id="sel-discord-mention" onchange="syncMentionInput()">
+                <option value="" data-i18n="mention_none">No mention</option>
+                <option value="@here">@here</option>
+                <option value="@everyone">@everyone</option>
+                <option value="custom" data-i18n="mention_custom">Custom User / Role ID...</option>
+              </select>
+              <input type="text" class="input hidden" id="inp-discord-mention-custom" placeholder="<@123456789012345678>" autocomplete="off" oninput="renderDiscordPreview()" />
+            </div>
+            <div class="dc-preview-wrap" id="discord-preview-box"></div>
           </div>
         </div>
 
@@ -2005,7 +2397,7 @@
             </label>
           </div>
 
-          <div class="form-row" style="flex-direction:column;align-items:stretch;gap:8px">
+          <div class="form-row sched-fields-wrap" id="sched-fields-wrap" style="flex-direction:column;align-items:stretch;gap:8px">
             <div class="field-stack">
               <label for="sel-sched-mode" data-i18n="lbl_sched_mode">Schedule Frequency</label>
               <select class="select" id="sel-sched-mode" onchange="syncScheduleInputs()">
@@ -2137,7 +2529,7 @@
             <div>
               <div style="font-size:19px;font-weight:700;color:var(--heading)">Epic Games Auto-Claimer</div>
               <div class="pill-list" style="margin-top:6px">
-                <span class="pill pill-accent" id="about-ver-pill">v1.2.0</span>
+                <span class="pill pill-accent" id="about-ver-pill">v1.2.1</span>
                 <span class="pill pill-success" id="about-lic-pill">MIT License</span>
                 <span class="pill pill-neutral" data-i18n="pill_local">100% Local</span>
               </div>
@@ -2145,6 +2537,9 @@
           </div>
           <p class="card-desc" style="margin-bottom:0" data-i18n="about_hero_desc">
             Lightweight, open-source Windows desktop utility that automatically claims weekly free games on the Epic Games Store using your local browser — no passwords stored, no telemetry.
+          </p>
+          <p style="margin:10px 0 0;font-size:11.5px;color:var(--muted);line-height:1.5" data-i18n="about_trademark_note">
+            Unofficial open-source community project. Not affiliated with, endorsed by, or sponsored by Epic Games, Inc.
           </p>
         </div>
 
@@ -2201,25 +2596,14 @@
         </div>
 
         <div class="btn-row">
-          <button class="btn btn-primary" onclick="openGithub()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-            <span data-i18n="btn_open_github">Open GitHub Repository</span>
-          </button>
-          <button class="btn" id="btn-check-updates" onclick="handleCheckUpdates()">
+          <button class="btn btn-primary" id="btn-check-updates" onclick="handleCheckUpdates()">
             <span class="spinner"></span>
             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
             <span data-i18n="btn_check_updates">Check for Updates</span>
           </button>
-          <button class="btn" onclick="handleOpenSecurity()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span data-i18n="btn_open_security">Open SECURITY.md</span>
-          </button>
-          <button class="btn" id="btn-copy-version" onclick="handleCopyVersion()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            <span data-i18n="btn_copy_version">Copy Version Info</span>
-          </button>
         </div>
         <div class="pill-list hidden" id="about-update-status" style="margin-top:12px;align-items:center"></div>
+        <div class="card hidden" id="about-update-notes" style="margin-top:12px;padding:14px 16px"></div>
       </section>
     </main>
 
@@ -2247,13 +2631,18 @@
 <!-- First-Run Onboarding Gate Overlay -->
 <div class="onboarding-overlay hidden" id="onboarding-overlay" role="dialog" aria-modal="true" aria-labelledby="onb-title">
   <div class="onb-aurora" aria-hidden="true"></div>
-  <div class="onb-lang-bar">
-    <div class="segmented" role="group" aria-label="Language">
-      <button class="seg-btn active" id="onb-lang-en" onclick="setLanguage('en')">EN</button>
-      <button class="seg-btn" id="onb-lang-th" onclick="setLanguage('th')">ไทย</button>
-    </div>
-  </div>
   <div class="onb-card">
+    <div class="onb-top-bar">
+      <span class="onb-top-meta">Open Source • Windows 10/11</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="segmented onb-lang-inline" role="group" aria-label="Language">
+          <button class="seg-btn active" id="onb-lang-en" onclick="setLanguage('en')">EN</button>
+          <button class="seg-btn" id="onb-lang-th" onclick="setLanguage('th')">ไทย</button>
+        </div>
+        <button type="button" class="btn btn-sm hidden" id="btn-onb-close" onclick="hideOnboardingOverlay()" title="Close" style="padding:5px 9px;min-width:0;line-height:1">✕</button>
+      </div>
+    </div>
+
     <div class="onb-logo" aria-hidden="true">
       <svg viewBox="0 0 48 48" fill="none">
         <defs>
@@ -2275,58 +2664,88 @@
       </svg>
     </div>
     <h1 class="onb-title" id="onb-title" data-i18n="onb_title">Welcome to Epic Games Auto-Claimer</h1>
-    <div class="onb-trust-pills" aria-label="Privacy highlights">
-      <span class="onb-trust-pill onb-trust-local" data-i18n-tip="onb_pill_local_tip" data-tip="Runs exclusively on your PC — zero external servers.">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
-        <span data-i18n="onb_pill_local">100% Local</span>
-      </span>
-      <span class="onb-trust-pill onb-trust-oss" data-i18n-tip="onb_pill_oss_tip" data-tip="Inspect every line of code on GitHub (MIT License).">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-        <span data-i18n="onb_pill_oss">Open Source</span>
-      </span>
-      <span class="onb-trust-pill onb-trust-zeropw" data-i18n-tip="onb_pill_zeropw_tip" data-tip="Sign in directly on Epic's site in an isolated browser profile.">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1"/></svg>
-        <span data-i18n="onb_pill_zeropw">Zero Password</span>
-      </span>
-      <span class="onb-trust-pill trust-pill-gold" data-i18n-tip="onb_pill_nomrbeast_tip" data-tip="Zero Discord token grabbers, zero fake crypto spam!">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11.5" r="3.6"/><line x1="9.5" y1="9" x2="14.5" y2="14"/></svg>
-        <span data-i18n="onb_pill_nomrbeast">No MrBeast Scam</span>
-      </span>
+    <p class="onb-sub" data-i18n="onb_choose_sub">Choose how you want to track weekly free games (switch anytime in Settings).</p>
+
+    <div class="onb-mode-tabs" role="tablist" aria-label="Setup mode">
+      <button type="button" class="onb-mode-tab tab-safe active" id="onb-tab-safe" role="tab" aria-selected="true" onclick="switchOnboardingTab('safe')">
+        <span data-i18n="onb_tab_safe">Safe Mode</span>
+        <span class="onb-tab-rec" data-i18n="onb_tab_rec">Recommended</span>
+      </button>
+      <button type="button" class="onb-mode-tab tab-auto" id="onb-tab-auto" role="tab" aria-selected="false" onclick="switchOnboardingTab('auto')">
+        <span data-i18n="onb_tab_auto">Auto-Claim</span>
+      </button>
     </div>
 
-    <button class="onb-secondary" id="btn-onb-notify" onclick="handleOnboardingNotifyOnly()" style="margin-top:4px;border-color:rgba(16,185,129,0.45);background:linear-gradient(135deg,rgba(16,185,129,0.16),rgba(0,120,242,0.10))">
-      <span class="onb-secondary-badge" aria-hidden="true" style="background:rgba(16,185,129,0.2);color:#34D399">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
-      </span>
-      <span class="onb-secondary-text">
-        <span class="onb-secondary-title" data-i18n="onb_notify_only">Safe Mode: Notify &amp; Open Claim Page (Recommended)</span>
-        <span class="onb-secondary-sub" data-i18n="onb_notify_sub">100% ToS-safe • No login required • Click notification to claim in browser</span>
-      </span>
-    </button>
-
-    <div class="onb-divider"></div>
-
-    <div class="onb-field">
-      <label class="onb-field-label" for="onb-sel-browser">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-        <span data-i18n="onb_browser_lbl">Or Optional Auto-Claim (Browser Sign-In)</span>
-      </label>
-      <div class="onb-browser-picker" id="onb-browser-picker" role="radiogroup" aria-label="Browser"><div class="browser-glider" id="onb-browser-glider" aria-hidden="true"></div></div>
-      <select class="select onb-sel-bound" id="onb-sel-browser" tabindex="-1" aria-hidden="true" onchange="syncBrowserSelection(this.value)"></select>
-      <div class="browser-custom-path hidden" id="onb-browser-custom-path"></div>
+    <!-- Panel 1: Safe Mode (Default) -->
+    <div class="onb-panel onb-panel-safe" id="onb-panel-safe" role="tabpanel">
+      <ul class="onb-feature-list">
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span data-i18n="onb_safe_f1">No Epic Games login required — 100% ToS-safe</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span data-i18n="onb_safe_f2">Click notification to open store page in 1 click</span>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span data-i18n="onb_safe_f3">Supports Windows Toast &amp; Discord alerts</span>
+        </li>
+      </ul>
+      <button class="btn btn-safe-cta" id="btn-onb-notify" onclick="handleOnboardingNotifyOnly()">
+        <span class="spinner"></span>
+        <span data-i18n="onb_safe_cta">Start Safe Mode →</span>
+      </button>
     </div>
 
-    <button class="btn btn-primary onb-cta" id="btn-onb-signin" onclick="handleOnboardingSignIn()">
-      <span class="spinner"></span>
-      <span class="btn-icon default-icon" id="btn-onb-signin-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg></span>
-      <span id="btn-onb-signin-text" data-i18n="btn_sign_in">Sign in to Epic Games</span>
-    </button>
+    <!-- Panel 2: Auto-Claim (Optional) -->
+    <div class="onb-panel hidden" id="onb-panel-auto" role="tabpanel">
+      <div class="onb-field" style="margin-top:0">
+        <label class="onb-field-label" for="onb-sel-browser">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <span data-i18n="onb_browser_lbl">Choose Browser for Sign-In</span>
+        </label>
+        <div class="onb-browser-picker" id="onb-browser-picker" role="radiogroup" aria-label="Browser"><div class="browser-glider" id="onb-browser-glider" aria-hidden="true"></div></div>
+        <select class="select onb-sel-bound" id="onb-sel-browser" tabindex="-1" aria-hidden="true" onchange="syncBrowserSelection(this.value)"></select>
+        <div class="browser-custom-path hidden" id="onb-browser-custom-path"></div>
+      </div>
 
-    <div style="margin-top:8px;font-size:11.5px;color:#FBBF24;text-align:center;line-height:1.45" data-i18n="onb_tos_note">
-      Note: Automated claiming may violate Epic Games' Terms of Service. Use Auto-Claim at your own risk.
+      <div class="onb-cta-row">
+        <button class="btn btn-primary onb-cta" id="btn-onb-signin" onclick="handleOnboardingSignIn()">
+          <span class="spinner"></span>
+          <span class="btn-icon default-icon" id="btn-onb-signin-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg></span>
+          <span id="btn-onb-signin-text" data-i18n="btn_sign_in">Sign in to Epic Games</span>
+        </button>
+        <button type="button" class="btn onb-cancel-btn hidden" id="btn-onb-cancel" onclick="handleCancelOnboardingSignIn()" data-i18n="confirm_cancel">Cancel</button>
+      </div>
+
+      <div class="onb-tos-hint" data-i18n="onb_tos_note">
+        May violate Epic Games' Terms of Service — use at your own risk.
+      </div>
     </div>
 
     <div class="onb-status" id="onb-status"></div>
+
+    <div class="onb-trust-footer">
+      <div class="onb-trust-pills" aria-label="Privacy highlights">
+        <span class="onb-trust-pill onb-trust-local" data-i18n-tip="onb_pill_local_tip" data-tip="Runs exclusively on your PC — zero external servers.">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+          <span data-i18n="onb_pill_local">100% Local</span>
+        </span>
+        <span class="onb-trust-pill onb-trust-oss" data-i18n-tip="onb_pill_oss_tip" data-tip="Inspect every line of code on GitHub (MIT License).">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          <span data-i18n="onb_pill_oss">Open Source</span>
+        </span>
+        <span class="onb-trust-pill onb-trust-zeropw" data-i18n-tip="onb_pill_zeropw_tip" data-tip="Sign in directly on Epic's site in an isolated browser profile.">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1"/></svg>
+          <span data-i18n="onb_pill_zeropw">Zero Password</span>
+        </span>
+        <span class="onb-trust-pill trust-pill-gold" data-i18n-tip="onb_pill_nomrbeast_tip" data-tip="Zero Discord token grabbers, zero fake crypto spam!">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11.5" r="3.6"/><line x1="9.5" y1="9" x2="14.5" y2="14"/></svg>
+          <span data-i18n="onb_pill_nomrbeast">No MrBeast Scam</span>
+        </span>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -2367,11 +2786,17 @@ const I18N = {
     page_about_sub: "Open-source project info, local privacy guarantees, and credits.",
     card_account: "Epic Games Account",
     card_free_games: "Live Free Games",
+    card_upcoming_games: "Coming Next Week",
     login_signed_in: "Signed in",
     login_not_signed_in: "Not signed in",
+    login_safe_mode: "Safe Mode (No Login)",
     hero_desc_signed_in: "Your local browser session is active. Ready to auto-claim weekly free games.",
     hero_desc_not_signed_in: "Sign in once using your own browser so Auto-Claim can claim free games for you.",
+    hero_desc_safe_mode: "100% ToS-safe mode active. Checks weekly free games with zero login — click any alert or game card to claim in your browser.",
     btn_check_now: "Check & Claim Now",
+    btn_check_safe: "Check Free Games Now",
+    btn_open_store: "Open Free Games Store",
+    btn_switch_mode_login: "Switch Mode / Sign In",
     btn_sign_in: "Sign in to Epic Games",
     btn_sign_in_with: "Sign in with {browser}",
     btn_refresh: "Refresh",
@@ -2379,6 +2804,8 @@ const I18N = {
     btn_browse: "Browse...",
     btn_win_settings: "Open Windows Settings",
     btn_test_notify: "Test Notification",
+    btn_test_toast: "Test Toast",
+    btn_test_discord: "Test Discord",
     btn_copy: "Copy",
     btn_logout: "Switch Account / Logout",
     btn_reset: "Reset All & Uninstall",
@@ -2392,6 +2819,7 @@ const I18N = {
     update_up_to_date: "Up to date (v{ver})",
     update_available: "Update available: {latest}",
     update_download: "Open Releases →",
+    update_notes_title: "What's new in {latest}",
     update_error: "Update check failed: {err}",
     btn_save: "Save Changes",
     btn_save_first_run: "Save & Start in System Tray",
@@ -2411,8 +2839,10 @@ const I18N = {
     badge_pending: "Pending",
     badge_in_library: "In Library",
     badge_claimable: "Claimable",
+    badge_coming_soon: "Coming Soon",
     free_pill: "FREE",
     ends_prefix: "Ends: ",
+    starts_prefix: "Free from: ",
     no_free_games: "No active free games found right now.",
     free_games_err: "Could not load live free games (offline or Epic API unavailable).",
     first_run_title: "Welcome! Complete First-Time Setup",
@@ -2427,11 +2857,24 @@ const I18N = {
     browser_auto: "Auto-detect installed Chromium browser",
     lbl_hide_window: "Hide browser window off-screen",
     hint_hide_window: "Runs the claiming browser quietly without stealing focus.",
+    lbl_capture_ss: "Save & attach proof screenshots",
+    hint_capture_ss: "Captures only the Epic Store tab after claiming and attaches it to Discord Webhook alerts.",
+    lbl_auto_open_store: "Auto-open store page on new free game",
+    hint_auto_open_store: "Automatically opens the Epic claim page in your default browser when a new freebie appears.",
     card_notify: "Notifications",
     lbl_win_notify: "Windows Desktop Notifications",
     hint_win_notify: "Native Windows toast alerts when games are claimed or need attention.",
+    lbl_notify_new: "Notify when new free games appear",
+    hint_notify_new: "Alerts you as soon as weekly freebies are discovered.",
+    lbl_notify_err: "Notify on errors or expired session",
+    hint_notify_err: "Sends an alert if auto-claim fails or requires re-login (throttled once per 24h).",
     toast_off_warn: "Windows notifications are currently turned OFF in your OS settings.",
     lbl_webhook: "Discord Webhook URL (Optional)",
+    lbl_discord_mention: "Discord Mention / Ping (Optional)",
+    mention_none: "No mention",
+    mention_custom: "Custom User / Role ID...",
+    dc_preview_title: "Discord Alert Preview",
+    dc_preview_ss: "Proof screenshot of Epic Store tab attached",
     card_schedule: "Schedule & Shortcuts",
     lbl_sched_enable: "Enable Automatic Schedule",
     hint_sched_enable: "Registers a local Windows Task Scheduler job.",
@@ -2456,6 +2899,7 @@ const I18N = {
     card_danger: "Danger Zone",
     danger_desc: "Deletes config, claim history, isolated browser profile, Windows Task Scheduler job, and Start Menu shortcuts.",
     about_hero_desc: "Lightweight, open-source Windows desktop utility that automatically claims weekly free games on the Epic Games Store using your local browser — no passwords stored, no telemetry.",
+    about_trademark_note: "Unofficial open-source community project. Not affiliated with, endorsed by, or sponsored by Epic Games, Inc.",
     about_card_dev: "Developer & Repository",
     about_lbl_author: "Created by",
     about_lbl_repo: "Repository",
@@ -2491,13 +2935,20 @@ const I18N = {
     onb_pill_zeropw_tip: "Sign in directly on Epic's site in an isolated browser profile.",
     onb_pill_nomrbeast: "No MrBeast Scam",
     onb_pill_nomrbeast_tip: "Zero Discord token grabbers, zero fake crypto spam!",
-    onb_browser_lbl: "Or Optional Auto-Claim (Browser Sign-In)",
+    onb_choose_sub: "Choose how you want to track weekly free games (switch anytime in Settings).",
+    onb_tab_safe: "Safe Mode",
+    onb_tab_rec: "Recommended",
+    onb_tab_auto: "Auto-Claim",
+    onb_safe_f1: "No Epic Games login required — 100% ToS-safe",
+    onb_safe_f2: "Click notification to open claim page in 1 click",
+    onb_safe_f3: "Supports Windows Toast & Discord alerts",
+    onb_safe_cta: "Start Safe Mode →",
+    onb_started_toast: "Ready! Running in System Tray — customize anytime in Settings.",
+    onb_browser_lbl: "Choose Browser for Sign-In",
     browser_auto_short: "Auto-detect",
     browser_custom_name: "Custom Browser",
     onb_waiting: "Waiting for Epic Games login in browser...",
-    onb_notify_only: "Safe Mode: Notify & Open Claim Page (Recommended)",
-    onb_notify_sub: "100% ToS-safe • No login required • Click notification to claim in browser",
-    onb_tos_note: "Note: Automated claiming may violate Epic Games' Terms of Service. Use Auto-Claim at your own risk.",
+    onb_tos_note: "May violate Epic Games' Terms of Service — use at your own risk.",
     save_guard_hint: "Sign in to Epic Games first to enable Auto-Claim",
     save_guard_action: "Sign in",
   },
@@ -2521,11 +2972,17 @@ const I18N = {
     page_about_sub: "ข้อมูลโปรเจกต์โอเพนซอร์ส ความเป็นส่วนตัว และเครดิตผู้พัฒนา",
     card_account: "บัญชี Epic Games",
     card_free_games: "เกมแจกฟรีตอนนี้",
+    card_upcoming_games: "เกมฟรีสัปดาห์หน้า",
     login_signed_in: "เข้าสู่ระบบแล้ว",
     login_not_signed_in: "ยังไม่ได้เข้าสู่ระบบ",
+    login_safe_mode: "โหมดปลอดภัย (ไม่ต้องล็อกอิน)",
     hero_desc_signed_in: "เซสชันเบราว์เซอร์พร้อมใช้งาน ระบบสามารถกดรับเกมฟรีประจำสัปดาห์ให้อัตโนมัติ",
     hero_desc_not_signed_in: "เข้าสู่ระบบครั้งเดียวผ่านเบราว์เซอร์ของคุณ เพื่อให้ระบบกดรับเกมฟรีให้อัตโนมัติ",
+    hero_desc_safe_mode: "เปิดใช้งานโหมดปลอดภัย 100% ตรวจเกมแจกฟรีโดยไม่ต้องล็อกอิน — คลิกที่การแจ้งเตือนหรือการ์ดเกมเพื่อเปิดหน้ากดรับบนเว็บ Epic ได้ทันที",
     btn_check_now: "ตรวจสอบและกดรับเกมทันที",
+    btn_check_safe: "ตรวจสอบเกมฟรีตอนนี้",
+    btn_open_store: "เปิดหน้าเกมฟรี Epic",
+    btn_switch_mode_login: "สลับโหมด / ล็อกอิน",
     btn_sign_in: "เข้าสู่ระบบ Epic Games",
     btn_sign_in_with: "เข้าสู่ระบบผ่าน {browser}",
     btn_refresh: "รีเฟรช",
@@ -2533,6 +2990,8 @@ const I18N = {
     btn_browse: "เลือกไฟล์...",
     btn_win_settings: "เปิดการตั้งค่า Windows",
     btn_test_notify: "ทดสอบแจ้งเตือน",
+    btn_test_toast: "ทดสอบ Toast",
+    btn_test_discord: "ทดสอบ Discord",
     btn_copy: "คัดลอก",
     btn_logout: "สลับบัญชี / ออกจากระบบ",
     btn_reset: "รีเซ็ตทั้งหมด & ถอนการติดตั้ง",
@@ -2546,6 +3005,7 @@ const I18N = {
     update_up_to_date: "เป็นเวอร์ชันล่าสุดแล้ว (v{ver})",
     update_available: "มีอัปเดตใหม่: {latest}",
     update_download: "เปิดหน้าดาวน์โหลด →",
+    update_notes_title: "รายละเอียดการอัปเดต {latest}",
     update_error: "ตรวจสอบอัปเดตไม่สำเร็จ: {err}",
     btn_save: "บันทึกการตั้งค่า",
     btn_save_first_run: "บันทึกและเริ่มทำงานที่ System Tray",
@@ -2565,8 +3025,10 @@ const I18N = {
     badge_pending: "รอดำเนินการ",
     badge_in_library: "มีในคลังแล้ว",
     badge_claimable: "กดรับฟรีได้",
+    badge_coming_soon: "เร็วๆ นี้",
     free_pill: "ฟรี",
     ends_prefix: "หมดเขต: ",
+    starts_prefix: "เริ่มแจกฟรี: ",
     no_free_games: "ไม่พบเกมแจกฟรีในขณะนี้",
     free_games_err: "ไม่สามารถโหลดรายการเกมฟรีได้ (ออฟไลน์หรือ Epic API ไม่ตอบสนอง)",
     first_run_title: "ยินดีต้อนรับ! ตั้งค่าเริ่มต้นใช้งาน",
@@ -2581,11 +3043,24 @@ const I18N = {
     browser_auto: "ตรวจหาเบราว์เซอร์ Chromium อัตโนมัติ",
     lbl_hide_window: "ซ่อนหน้าต่างเบราว์เซอร์นอกจอ",
     hint_hide_window: "รันเบราว์เซอร์รับเกมแบบเงียบโดยไม่รบกวนหน้าจอ",
+    lbl_capture_ss: "บันทึกและแนบภาพหลักฐานลง Discord",
+    hint_capture_ss: "แคปเฉพาะแท็บหน้าเว็บ Epic Store หลังรับเกมและแนบส่งเข้า Discord (ปิดได้หากไม่ต้องการเก็บภาพ)",
+    lbl_auto_open_store: "เปิดหน้ากดรับเกมในเบราว์เซอร์อัตโนมัติ",
+    hint_auto_open_store: "เมื่อพบเกมแจกฟรีใหม่ ให้เปิดหน้าเว็บ Epic Store บนเบราว์เซอร์หลักให้อัตโนมัติ",
     card_notify: "การแจ้งเตือน",
     lbl_win_notify: "แจ้งเตือนบนเดสก์ท็อป Windows",
     hint_win_notify: "แสดงการแจ้งเตือน Windows Toast เมื่อกดรับเกมสำเร็จหรือมีข้อผิดพลาด",
+    lbl_notify_new: "แจ้งเตือนเมื่อพบเกมแจกฟรีใหม่",
+    hint_notify_new: "ส่งแจ้งเตือนทันทีที่ตรวจพบเกมแจกฟรีประจำสัปดาห์ใหม่",
+    lbl_notify_err: "แจ้งเตือนเมื่อเกิดข้อผิดพลาดหรือเซสชันหมดอายุ",
+    hint_notify_err: "ส่งแจ้งเตือนหากรับเกมไม่สำเร็จหรือต้องล็อกอินใหม่ (จำกัดไม่เกิน 1 ครั้งต่อ 24 ชม.)",
     toast_off_warn: "การแจ้งเตือนของ Windows ถูกปิดอยู่ในตั้งค่าระบบ",
     lbl_webhook: "Discord Webhook URL (ไม่บังคับ)",
+    lbl_discord_mention: "แท็กแจ้งเตือนใน Discord (ไม่บังคับ)",
+    mention_none: "ไม่แท็กใคร",
+    mention_custom: "ระบุ User / Role ID เอง...",
+    dc_preview_title: "ตัวอย่างข้อความที่จะส่งเข้า Discord",
+    dc_preview_ss: "แนบภาพแคปหลักฐานแท็บ Epic Store",
     card_schedule: "ตารางเวลา & ทางลัด",
     lbl_sched_enable: "เปิดใช้งานตารางเวลาอัตโนมัติ",
     hint_sched_enable: "ลงทะเบียนงานใน Windows Task Scheduler บนเครื่องของคุณ",
@@ -2610,6 +3085,7 @@ const I18N = {
     card_danger: "พื้นที่อันตราย",
     danger_desc: "ลบไฟล์ตั้งค่า ประวัติการรับเกม โปรไฟล์เบราว์เซอร์ งานตั้งเวลา Windows และทางลัด Start Menu ทั้งหมด",
     about_hero_desc: "โปรแกรมโอเพนซอร์สขนาดเบาสำหรับ Windows ช่วยกดรับเกมฟรีประจำสัปดาห์บน Epic Games Store ผ่านเบราว์เซอร์ในเครื่องของคุณ — ไม่เก็บรหัสผ่าน ไม่มี Telemetry",
+    about_trademark_note: "โปรเจกต์โอเพนซอร์สไม่เป็นทางการ ไม่มีส่วนเกี่ยวข้องหรือได้รับการรับรองจาก Epic Games, Inc.",
     about_card_dev: "ผู้พัฒนา & ซอร์สโค้ด",
     about_lbl_author: "พัฒนาโดย",
     about_lbl_repo: "Repository",
@@ -2645,13 +3121,20 @@ const I18N = {
     onb_pill_zeropw_tip: "ล็อกอินตรงกับเว็บ Epic ในโปรไฟล์เบราว์เซอร์ที่แยกเฉพาะ",
     onb_pill_nomrbeast: "ปลอด MrBeast แจกเหรียญ",
     onb_pill_nomrbeast_tip: "ไม่มีตัวดัก Discord Token ไม่มีสแปมแจกคริปโตปลอม!",
-    onb_browser_lbl: "หรือเลือกโหมดกดรับอัตโนมัติ (ต้องเข้าสู่ระบบผ่านเบราว์เซอร์)",
+    onb_choose_sub: "เลือกวิธีติดตามเกมแจกฟรีประจำสัปดาห์ (สลับโหมดได้ตลอดในหน้าตั้งค่า)",
+    onb_tab_safe: "โหมดปลอดภัย",
+    onb_tab_rec: "แนะนำ",
+    onb_tab_auto: "กดรับอัตโนมัติ",
+    onb_safe_f1: "ไม่ต้องล็อกอินบัญชี Epic Games — ถูกกฎ 100%",
+    onb_safe_f2: "คลิกแจ้งเตือนเพื่อเปิดหน้ากดรับเกมใน 1 คลิก",
+    onb_safe_f3: "รองรับ Windows Toast และ Discord Webhook",
+    onb_safe_cta: "เริ่มใช้งานโหมดปลอดภัย →",
+    onb_started_toast: "พร้อมใช้งานแล้ว! ทำงานที่ System Tray เบื้องหลัง (ปรับเพิ่มได้ในตั้งค่า)",
+    onb_browser_lbl: "เลือกเบราว์เซอร์สำหรับเข้าสู่ระบบ",
     browser_auto_short: "ตรวจอัตโนมัติ",
     browser_custom_name: "เบราว์เซอร์กำหนดเอง",
     onb_waiting: "กำลังรอการเข้าสู่ระบบ Epic Games ในเบราว์เซอร์...",
-    onb_notify_only: "โหมดปลอดภัย: แจ้งเตือน + เปิดหน้ากดรับเกม (แนะนำ)",
-    onb_notify_sub: "ถูกกฎ Epic 100% • ไม่ต้องล็อกอิน • คลิกแจ้งเตือนเพื่อเปิดหน้ากดรับทันที",
-    onb_tos_note: "หมายเหตุ: การกดรับเกมอัตโนมัติอาจขัดต่อเงื่อนไข (ToS) ของ Epic Games กรุณาใช้โหมด Auto-Claim โดยรับความเสี่ยงเอง",
+    onb_tos_note: "อาจขัดต่อเงื่อนไข (ToS) ของ Epic — ใช้โดยรับความเสี่ยงเอง",
     save_guard_hint: "กรุณาเข้าสู่ระบบ Epic Games ก่อนบันทึกโหมดรับอัตโนมัติ",
     save_guard_action: "เข้าสู่ระบบ",
   }
@@ -2662,12 +3145,13 @@ const state = {
   mode: 'auto_claim',
   firstRun: false,
   signedIn: false,
+  accountName: '',
   onboardingDismissed: false,
   saving: false,
   busy: false,
   history: [],
   browsers: [],
-  app: { version: '1.1.0', author: '', github_url: '', license: 'MIT License' },
+  app: { version: '1.2.1', author: '', github_url: '', license: 'MIT License' },
   updateResult: null,
   profileDir: '',
   lastChecked: '',
@@ -2773,7 +3257,9 @@ function setLanguage(lang) {
   updateKpiUI();
   renderHistoryTable();
   if (state.freeGamesCache) renderFreeGames(state.freeGamesCache);
+  if (state.upcomingGamesCache) renderUpcomingGames(state.upcomingGamesCache);
   renderUpdateStatus();
+  renderDiscordPreview();
 }
 
 function setMode(mode) {
@@ -2782,7 +3268,12 @@ function setMode(mode) {
   document.getElementById('mode-notify').classList.toggle('active', state.mode === 'notify_only');
   const tosWarn = document.getElementById('tos-warning-box');
   if (tosWarn) tosWarn.classList.toggle('hidden', state.mode !== 'auto_claim');
-  updateSaveButtonState();
+  const autoBox = document.getElementById('auto-claim-only-settings');
+  if (autoBox) autoBox.classList.toggle('hidden', state.mode !== 'auto_claim');
+  const safeBox = document.getElementById('safe-mode-only-settings');
+  if (safeBox) safeBox.classList.toggle('hidden', state.mode !== 'notify_only');
+  updateLoginUI();
+  renderDiscordPreview();
 }
 
 function updateSaveButtonState() {
@@ -2802,23 +3293,43 @@ function updateLoginUI() {
   const pill = document.getElementById('dash-login-pill');
   const txt = document.getElementById('dash-login-text');
   const desc = document.getElementById('dash-hero-desc');
-  if (state.signedIn) {
-    pill.className = 'pill pill-success';
-    txt.textContent = t('login_signed_in');
-    desc.textContent = t('hero_desc_signed_in');
-  } else {
-    pill.className = 'pill pill-warning';
-    txt.textContent = t('login_not_signed_in');
-    desc.textContent = t('hero_desc_not_signed_in');
-  }
-  const frPill = document.getElementById('first-run-signed-pill');
-  const frBtn = document.getElementById('first-run-signin-btn');
-  if (frPill) frPill.classList.toggle('hidden', !state.signedIn);
-  if (frBtn) frBtn.classList.toggle('hidden', state.signedIn);
+  const checkBtnTxt = document.getElementById('btn-check-now-text');
+  const dashOpenStore = document.getElementById('btn-dash-open-store');
+  const dashSwitchMode = document.getElementById('btn-dash-switch-mode');
   const dashSignIn = document.getElementById('btn-dash-signin');
   const dashSwitch = document.getElementById('btn-dash-switch');
-  if (dashSignIn) dashSignIn.classList.toggle('hidden', state.signedIn);
-  if (dashSwitch) dashSwitch.classList.toggle('hidden', !state.signedIn);
+  const frPill = document.getElementById('first-run-signed-pill');
+  const frBtn = document.getElementById('first-run-signin-btn');
+
+  if (state.mode === 'notify_only') {
+    pill.className = 'pill pill-success';
+    txt.textContent = t('login_safe_mode');
+    desc.textContent = t('hero_desc_safe_mode');
+    if (checkBtnTxt) checkBtnTxt.textContent = t('btn_check_safe');
+    if (dashOpenStore) dashOpenStore.classList.remove('hidden');
+    if (dashSwitchMode) dashSwitchMode.classList.remove('hidden');
+    if (dashSignIn) dashSignIn.classList.add('hidden');
+    if (dashSwitch) dashSwitch.classList.add('hidden');
+    if (frPill) frPill.classList.add('hidden');
+    if (frBtn) frBtn.classList.add('hidden');
+  } else {
+    if (checkBtnTxt) checkBtnTxt.textContent = t('btn_check_now');
+    if (dashOpenStore) dashOpenStore.classList.add('hidden');
+    if (dashSwitchMode) dashSwitchMode.classList.add('hidden');
+    if (state.signedIn) {
+      pill.className = 'pill pill-success';
+      txt.textContent = state.accountName ? `${t('login_signed_in')} · ${state.accountName}` : t('login_signed_in');
+      desc.textContent = t('hero_desc_signed_in');
+    } else {
+      pill.className = 'pill pill-warning';
+      txt.textContent = t('login_not_signed_in');
+      desc.textContent = t('hero_desc_not_signed_in');
+    }
+    if (frPill) frPill.classList.toggle('hidden', !state.signedIn);
+    if (frBtn) frBtn.classList.toggle('hidden', state.signedIn);
+    if (dashSignIn) dashSignIn.classList.toggle('hidden', state.signedIn);
+    if (dashSwitch) dashSwitch.classList.toggle('hidden', !state.signedIn);
+  }
   updateSaveButtonState();
 }
 
@@ -2832,6 +3343,13 @@ function showOnboardingOverlay() {
     const activeBtn = document.querySelector('#onb-browser-picker .onb-browser-opt.active');
     if (activeBtn) moveBrowserGlider(activeBtn, false);
   });
+}
+
+function reopenOnboarding(tab = 'auto') {
+  const closeBtn = document.getElementById('btn-onb-close');
+  if (closeBtn) closeBtn.classList.remove('hidden');
+  switchOnboardingTab(tab);
+  showOnboardingOverlay();
 }
 
 function hideOnboardingOverlay() {
@@ -3033,6 +3551,8 @@ function updateKpiUI() {
 
 function syncScheduleInputs() {
   const enabled = document.getElementById('chk-sched-enable').checked;
+  const wrap = document.getElementById('sched-fields-wrap');
+  if (wrap) wrap.classList.toggle('is-disabled', !enabled);
   const sel = document.getElementById('sel-sched-mode');
   const inpTime = document.getElementById('inp-time');
   const inpInt = document.getElementById('inp-interval');
@@ -3042,9 +3562,101 @@ function syncScheduleInputs() {
   inpInt.disabled = !(enabled && mode === 'logon_interval');
 }
 
+const EYE_OPEN_SVG = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+const EYE_CLOSED_SVG = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>';
+
 function toggleWebhookVisibility() {
   const inp = document.getElementById('inp-webhook');
-  inp.type = inp.type === 'password' ? 'text' : 'password';
+  const icon = document.getElementById('eye-icon');
+  const btn = document.getElementById('btn-toggle-webhook');
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  if (icon) icon.innerHTML = show ? EYE_OPEN_SVG : EYE_CLOSED_SVG;
+  if (btn) btn.classList.toggle('is-visible', show);
+}
+
+function syncMentionInput() {
+  const sel = document.getElementById('sel-discord-mention');
+  const inp = document.getElementById('inp-discord-mention-custom');
+  if (!sel || !inp) return;
+  inp.classList.toggle('hidden', sel.value !== 'custom');
+  renderDiscordPreview();
+}
+
+function renderDiscordPreview() {
+  const box = document.getElementById('discord-preview-box');
+  if (!box) return;
+  const isTh = state.lang === 'th';
+  const isAuto = state.mode === 'auto_claim';
+  const mention = getDiscordMentionValue();
+  const sampleGame = (state.freeGamesCache && state.freeGamesCache[0]) || null;
+  const gameTitle = (sampleGame && sampleGame.title) ? sampleGame.title : 'Skull and Bones Deluxe Edition';
+  const gamePrice = (sampleGame && sampleGame.formatted_price) ? sampleGame.formatted_price : (isTh ? '฿1,590.00' : '$59.99');
+  const ssOn = isAuto && document.getElementById('chk-capture-ss') && document.getElementById('chk-capture-ss').checked;
+
+  const botName = isAuto ? 'Epic Games Claimer' : 'Epic Games Freebies';
+  const embedTitle = isAuto
+    ? (isTh ? `กดรับเกมสำเร็จ: ${gameTitle}` : `Claimed Successfully: ${gameTitle}`)
+    : (isTh ? `${gameTitle} — ฟรี 100% บน Epic Games Store` : `${gameTitle} — 100% Free on Epic Games Store`);
+  const embedDesc = isAuto
+    ? (isTh ? `เพิ่มเกม ${gameTitle} เข้าคลัง Epic Games ของคุณเรียบร้อยแล้ว` : `Added ${gameTitle} to your Epic Games library.`)
+    : (isTh ? 'คลิกเพื่อเปิดหน้าร้านค้าและกดรับเกมฟรี' : 'Click to open store page and claim for free');
+  const f1Name = isTh ? 'ราคาปกติ' : 'Regular Price';
+  const f1Val = `${gamePrice} → ${isTh ? 'ฟรี' : 'FREE'}`;
+  const f2Name = isAuto ? (isTh ? 'สถานะ' : 'Status') : (isTh ? 'โหมด' : 'Mode');
+  const f2Val = isAuto ? (isTh ? 'อยู่ในคลังถาวร' : 'In Library') : (isTh ? 'เปิดหน้ากดรับเอง (Safe)' : '1-Click Store Link');
+
+  const mentionHtml = mention
+    ? `<div class="dc-mention-row"><span class="dc-mention-pill">${escapeHtml(mention)}</span></div>`
+    : '';
+  const ssHtml = ssOn
+    ? `<div class="dc-embed-ss">📷 ${escapeHtml(t('dc_preview_ss'))}</div>`
+    : '';
+
+  box.innerHTML =
+    `<div class="dc-preview-label"><span>${escapeHtml(t('dc_preview_title'))}</span><span>Discord</span></div>` +
+    `<div class="dc-msg">` +
+      `<div class="dc-avatar">E</div>` +
+      `<div class="dc-body">` +
+        `<div class="dc-header"><span>${escapeHtml(botName)}</span><span class="dc-bot-tag">APP</span><span class="dc-time">${isTh ? 'วันนี้ 10:00' : 'Today at 10:00'}</span></div>` +
+        mentionHtml +
+        `<div class="dc-embed ${isAuto ? 'is-claimed' : ''}">` +
+          `<div class="dc-embed-title">${escapeHtml(embedTitle)}</div>` +
+          `<div>${escapeHtml(embedDesc)}</div>` +
+          `<div class="dc-embed-fields">` +
+            `<div><div class="dc-field-name">${escapeHtml(f1Name)}</div><div>${escapeHtml(f1Val)}</div></div>` +
+            `<div><div class="dc-field-name">${escapeHtml(f2Name)}</div><div>${escapeHtml(f2Val)}</div></div>` +
+          `</div>` +
+          ssHtml +
+        `</div>` +
+      `</div>` +
+    `</div>`;
+}
+
+function getDiscordMentionValue() {
+  const sel = document.getElementById('sel-discord-mention');
+  const inp = document.getElementById('inp-discord-mention-custom');
+  if (!sel) return '';
+  if (sel.value === 'custom') return (inp ? inp.value : '').trim();
+  return sel.value || '';
+}
+
+function setDiscordMentionValue(val) {
+  const sel = document.getElementById('sel-discord-mention');
+  const inp = document.getElementById('inp-discord-mention-custom');
+  if (!sel) return;
+  const clean = (val || '').trim();
+  if (!clean) {
+    sel.value = '';
+    if (inp) inp.value = '';
+  } else if (clean === '@here' || clean === '@everyone') {
+    sel.value = clean;
+    if (inp) inp.value = '';
+  } else {
+    sel.value = 'custom';
+    if (inp) inp.value = clean;
+  }
+  syncMentionInput();
 }
 
 function populateBrowsers(browsers, selectedPath) {
@@ -3154,6 +3766,39 @@ function renderFreeGames(games) {
   }).join('');
 }
 
+function renderUpcomingGames(games) {
+  const card = document.getElementById('upcoming-games-card');
+  const box = document.getElementById('upcoming-games-container');
+  if (!card || !box) return;
+  if (!games || games.length === 0) {
+    card.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  card.classList.remove('hidden');
+  box.innerHTML = games.map(g => {
+    const url = escapeHtml(g.url || 'https://store.epicgames.com/free-games');
+    const imgHtml = g.image
+      ? `<img class="game-cover" src="${escapeHtml(g.image)}" alt="${escapeHtml(g.title)}" onerror="this.outerHTML='<div class=game-cover-fallback>EPIC</div>'" />`
+      : `<div class="game-cover-fallback">EPIC</div>`;
+    return `
+      <div class="game-card" onclick="openExternal('${url}')">
+        <div class="game-cover-wrap">
+          ${imgHtml}
+          <span class="pill pill-neutral game-status-tag">${escapeHtml(t('badge_coming_soon'))}</span>
+        </div>
+        <div class="game-body">
+          <div class="game-title">${escapeHtml(g.title)}</div>
+          <div class="game-price-row">
+            <span class="price-old">${escapeHtml(g.formatted_price || '')}</span>
+            <span class="price-free">${escapeHtml(t('free_pill'))}</span>
+          </div>
+          <div class="game-end">${escapeHtml(t('starts_prefix') + (g.start_formatted || '-'))}</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
 async function loadFreeGames(forceToast = false) {
   const box = document.getElementById('free-games-container');
   box.innerHTML = '<div class="skeleton-card"></div><div class="skeleton-card"></div>';
@@ -3162,7 +3807,10 @@ async function loadFreeGames(forceToast = false) {
     const res = await callApi('get_free_games', state.lang, country);
     if (res && res.ok) {
       state.freeGamesCache = res.games || [];
+      state.upcomingGamesCache = res.upcoming || [];
       renderFreeGames(state.freeGamesCache);
+      renderUpcomingGames(state.upcomingGamesCache);
+      renderDiscordPreview();
       if (forceToast) showToast(t('card_free_games') + ' ✓', 'ok');
     } else {
       box.innerHTML = `<div class="empty-state" style="grid-column:1/-1;padding:18px">${escapeHtml(t('free_games_err'))}</div>`;
@@ -3251,17 +3899,95 @@ async function handleCheckNow() {
   }
 }
 
+function switchOnboardingTab(tab) {
+  const isAuto = tab === 'auto';
+  const tabSafe = document.getElementById('onb-tab-safe');
+  const tabAuto = document.getElementById('onb-tab-auto');
+  const panelSafe = document.getElementById('onb-panel-safe');
+  const panelAuto = document.getElementById('onb-panel-auto');
+  if (tabSafe) {
+    tabSafe.classList.toggle('active', !isAuto);
+    tabSafe.setAttribute('aria-selected', !isAuto ? 'true' : 'false');
+  }
+  if (tabAuto) {
+    tabAuto.classList.toggle('active', isAuto);
+    tabAuto.setAttribute('aria-selected', isAuto ? 'true' : 'false');
+  }
+  if (panelSafe) panelSafe.classList.toggle('hidden', isAuto);
+  if (panelAuto) panelAuto.classList.toggle('hidden', !isAuto);
+  if (isAuto) {
+    requestAnimationFrame(() => {
+      const activeBtn = document.querySelector('#onb-browser-picker .onb-browser-opt.active');
+      if (activeBtn) moveBrowserGlider(activeBtn, false);
+    });
+  }
+}
+
+async function handleCancelOnboardingSignIn() {
+  const cancelBtn = document.getElementById('btn-onb-cancel');
+  if (cancelBtn) cancelBtn.disabled = true;
+  try {
+    await callApi('cancel_sign_in');
+  } catch (e) {}
+}
+
+async function completeOnboardingStart(targetMode) {
+  setMode(targetMode);
+  const payload = {
+    language: state.lang,
+    mode: targetMode,
+    browser_path: document.getElementById('sel-browser').value || '',
+    hide_window: document.getElementById('chk-hide-window').checked,
+    capture_screenshots: document.getElementById('chk-capture-ss').checked,
+    auto_open_store_on_new: document.getElementById('chk-auto-open-store').checked,
+    windows_notifications: document.getElementById('chk-win-notify').checked,
+    notify_new_freebies: document.getElementById('chk-notify-new').checked,
+    notify_on_error: document.getElementById('chk-notify-err').checked,
+    discord_webhook_url: document.getElementById('inp-webhook').value.trim(),
+    discord_mention: getDiscordMentionValue(),
+    sched_enabled: document.getElementById('chk-sched-enable').checked,
+    sched_choice: document.getElementById('sel-sched-mode').value,
+    time: document.getElementById('inp-time').value.trim(),
+    interval_hours: document.getElementById('inp-interval').value.trim(),
+    start_menu_shortcuts: document.getElementById('chk-shortcuts').checked,
+    from_onboarding: true,
+  };
+  try {
+    const res = await callApi('save_settings', payload);
+    if (res && res.ok) {
+      if (res.schedule) state.schedule = res.schedule;
+      state.firstRun = false;
+      document.getElementById('first-run-banner').classList.remove('show');
+      document.getElementById('btn-save-text').textContent = t('btn_save');
+      updateKpiUI();
+    }
+  } catch (e) {}
+  state.onboardingDismissed = true;
+  hideOnboardingOverlay();
+  switchTab('dashboard');
+  updateLoginUI();
+  const readyMsg = t('onb_started_toast');
+  setFooterStatus(t('status_ready'), 'success');
+  appendLog(readyMsg, 'ok');
+  showToast(readyMsg, 'ok');
+}
+
 async function handleOnboardingSignIn() {
   if (state.busy) return;
   state.busy = true;
   const btn = document.getElementById('btn-onb-signin');
   const btnText = document.getElementById('btn-onb-signin-text');
+  const cancelBtn = document.getElementById('btn-onb-cancel');
   const notifyBtn = document.getElementById('btn-onb-notify');
   const onbSel = document.getElementById('onb-sel-browser');
   const statusEl = document.getElementById('onb-status');
 
   btn.classList.add('loading');
   btn.disabled = true;
+  if (cancelBtn) {
+    cancelBtn.classList.remove('hidden');
+    cancelBtn.disabled = false;
+  }
   if (notifyBtn) notifyBtn.disabled = true;
   if (onbSel) onbSel.disabled = true;
   if (btnText) btnText.textContent = t('onb_waiting');
@@ -3279,14 +4005,8 @@ async function handleOnboardingSignIn() {
     const res = await callApi('sign_in', state.lang, browserPath);
     if (res && res.ok) {
       state.signedIn = true;
-      state.onboardingDismissed = true;
-      updateLoginUI();
-      hideOnboardingOverlay();
-      switchTab('settings');
-      const msg = res.message || (t('login_signed_in') + (res.account_name ? ` (${res.account_name})` : ''));
-      setFooterStatus(msg, 'success');
-      appendLog(msg, 'ok');
-      showToast(msg, 'ok');
+      state.accountName = res.account_name || '';
+      await completeOnboardingStart('auto_claim');
     } else {
       const msg = (res && res.message) || 'Sign-in cancelled or timed out.';
       if (statusEl) {
@@ -3309,19 +4029,33 @@ async function handleOnboardingSignIn() {
     state.busy = false;
     btn.classList.remove('loading');
     btn.disabled = false;
+    if (cancelBtn) {
+      cancelBtn.classList.add('hidden');
+      cancelBtn.disabled = false;
+    }
     if (notifyBtn) notifyBtn.disabled = false;
     if (onbSel) onbSel.disabled = false;
     updateOnboardingSignInButton((onbSel && onbSel.value) || '', false);
   }
 }
 
-function handleOnboardingNotifyOnly() {
+async function handleOnboardingNotifyOnly() {
   if (state.busy) return;
-  setMode('notify_only');
-  state.onboardingDismissed = true;
-  hideOnboardingOverlay();
-  switchTab('settings');
-  updateSaveButtonState();
+  const btn = document.getElementById('btn-onb-notify');
+  state.busy = true;
+  if (btn) {
+    btn.classList.add('loading');
+    btn.disabled = true;
+  }
+  try {
+    await completeOnboardingStart('notify_only');
+  } finally {
+    state.busy = false;
+    if (btn) {
+      btn.classList.remove('loading');
+      btn.disabled = false;
+    }
+  }
 }
 
 async function handleSignIn() {
@@ -3337,6 +4071,7 @@ async function handleSignIn() {
     const res = await callApi('sign_in', state.lang, browserPath);
     if (res && res.ok) {
       state.signedIn = true;
+      state.accountName = res.account_name || '';
       updateLoginUI();
       const msg = res.message || (t('login_signed_in') + (res.account_name ? ` (${res.account_name})` : ''));
       setFooterStatus(msg, 'success');
@@ -3367,20 +4102,46 @@ async function handleBrowseBrowser() {
   } catch (e) {}
 }
 
-async function handleTestNotify() {
-  const btn = document.getElementById('btn-test-notify');
+function syncNotifyButtons() {
+  const winOn = !!(document.getElementById('chk-win-notify') && document.getElementById('chk-win-notify').checked);
+  const wh = ((document.getElementById('inp-webhook') && document.getElementById('inp-webhook').value) || '').trim();
+  const btnToast = document.getElementById('btn-test-toast');
+  const btnDiscord = document.getElementById('btn-test-notify');
+  if (btnToast) btnToast.disabled = !winOn;
+  if (btnDiscord) btnDiscord.disabled = !wh;
+}
+
+async function handleTestToast() {
+  const btn = document.getElementById('btn-test-toast');
+  if (!btn || btn.disabled) return;
   btn.disabled = true;
   try {
-    const winOn = document.getElementById('chk-win-notify').checked;
-    const wh = document.getElementById('inp-webhook').value.trim();
-    const res = await callApi('test_notification', state.lang, winOn, wh);
+    const res = await callApi('test_notification', state.lang, true, '', '');
     const kind = (res && res.ok) ? 'ok' : 'warn';
     showToast((res && res.message) || 'Done', kind);
-    appendLog((res && res.message) || 'Test notification sent', kind);
+    appendLog((res && res.message) || 'Test toast sent', kind);
   } catch (e) {
     showToast(String(e), 'err');
   } finally {
-    btn.disabled = false;
+    syncNotifyButtons();
+  }
+}
+
+async function handleTestNotify() {
+  const btn = document.getElementById('btn-test-notify');
+  const wh = document.getElementById('inp-webhook').value.trim();
+  if (!btn || !wh) return;
+  btn.disabled = true;
+  try {
+    const mention = getDiscordMentionValue();
+    const res = await callApi('test_notification', state.lang, false, wh, mention);
+    const kind = (res && res.ok) ? 'ok' : 'warn';
+    showToast((res && res.message) || 'Done', kind);
+    appendLog((res && res.message) || 'Test Discord sent', kind);
+  } catch (e) {
+    showToast(String(e), 'err');
+  } finally {
+    syncNotifyButtons();
   }
 }
 
@@ -3400,8 +4161,13 @@ async function handleSave() {
       mode: state.mode,
       browser_path: document.getElementById('sel-browser').value || '',
       hide_window: document.getElementById('chk-hide-window').checked,
+      capture_screenshots: document.getElementById('chk-capture-ss').checked,
+      auto_open_store_on_new: document.getElementById('chk-auto-open-store').checked,
       windows_notifications: document.getElementById('chk-win-notify').checked,
+      notify_new_freebies: document.getElementById('chk-notify-new').checked,
+      notify_on_error: document.getElementById('chk-notify-err').checked,
       discord_webhook_url: document.getElementById('inp-webhook').value.trim(),
+      discord_mention: getDiscordMentionValue(),
       sched_enabled: document.getElementById('chk-sched-enable').checked,
       sched_choice: document.getElementById('sel-sched-mode').value,
       time: document.getElementById('inp-time').value.trim(),
@@ -3453,6 +4219,7 @@ function confirmLogout() {
     const res = await callApi('logout_account');
     if (res && res.ok) {
       state.signedIn = false;
+      state.accountName = '';
       updateLoginUI();
       showToast(t('logout_done'), 'ok');
       appendLog(t('logout_done'), 'info');
@@ -3494,23 +4261,50 @@ function openExternal(url) {
   callApi('open_external_url', url).catch(() => {});
 }
 
+function formatReleaseNotesHtml(raw) {
+  const lines = String(raw || '').split(/\r?\n/);
+  const out = [];
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    if (/^-{3,}$/.test(trimmed)) {
+      out.push('<hr style="border:0;border-top:1px solid var(--border);margin:8px 0">');
+      continue;
+    }
+    const clean = escapeHtml(trimmed.replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1'));
+    if (trimmed.startsWith('## ') || trimmed.startsWith('### ')) {
+      const heading = clean.replace(/^#{2,3}\s+/, '');
+      out.push(`<div style="font-weight:700;color:var(--heading);margin-top:8px;margin-bottom:3px;font-size:12.5px">${heading}</div>`);
+    } else if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+      out.push(`<div style="padding-left:10px;color:var(--text);font-size:12px;line-height:1.55">• ${clean.slice(2)}</div>`);
+    } else {
+      out.push(`<div style="color:var(--muted);font-size:12px;line-height:1.55">${clean}</div>`);
+    }
+  }
+  return out.join('');
+}
+
 function renderUpdateStatus() {
   const box = document.getElementById('about-update-status');
+  const notesBox = document.getElementById('about-update-notes');
   if (!box) return;
   const res = state.updateResult;
   if (!res) {
     box.classList.add('hidden');
     box.innerHTML = '';
+    if (notesBox) { notesBox.classList.add('hidden'); notesBox.innerHTML = ''; }
     return;
   }
   box.classList.remove('hidden');
   if (res.checking) {
     box.innerHTML = `<span class="pill pill-neutral">${escapeHtml(t('update_checking'))}</span>`;
+    if (notesBox) { notesBox.classList.add('hidden'); notesBox.innerHTML = ''; }
     return;
   }
   if (!res.ok) {
     const msg = t('update_error').replace('{err}', res.error || 'Unknown error');
     box.innerHTML = `<span class="pill pill-danger">${escapeHtml(msg)}</span>`;
+    if (notesBox) { notesBox.classList.add('hidden'); notesBox.innerHTML = ''; }
     return;
   }
   if (res.has_update) {
@@ -3521,6 +4315,16 @@ function renderUpdateStatus() {
   } else {
     const label = t('update_up_to_date').replace('{ver}', res.current || state.app.version);
     box.innerHTML = `<span class="pill pill-success">${escapeHtml(label)}</span>`;
+  }
+  if (notesBox && res.notes) {
+    const title = t('update_notes_title').replace('{latest}', res.latest || '');
+    notesBox.innerHTML =
+      `<div style="font-size:13px;font-weight:700;color:var(--heading);margin-bottom:6px">${escapeHtml(title)}</div>` +
+      `<div style="max-height:190px;overflow-y:auto;padding-right:4px">${formatReleaseNotesHtml(res.notes)}</div>`;
+    notesBox.classList.remove('hidden');
+  } else if (notesBox) {
+    notesBox.classList.add('hidden');
+    notesBox.innerHTML = '';
   }
 }
 
@@ -3572,6 +4376,7 @@ async function initApp() {
 
     state.firstRun = !!data.first_run;
     state.signedIn = !!data.signed_in;
+    state.accountName = data.account_name || '';
     state.browsers = data.browsers || [];
     state.history = data.history || [];
     state.claimedCount = data.claimed_count || 0;
@@ -3593,11 +4398,17 @@ async function initApp() {
     }
 
     // Form population
-    setMode(cfg.mode || 'auto_claim');
+    setMode(cfg.mode || 'notify_only');
     populateBrowsers(state.browsers, cfg.browser_path || '');
     document.getElementById('chk-hide-window').checked = cfg.hide_window !== false;
+    document.getElementById('chk-capture-ss').checked = cfg.capture_screenshots !== false;
+    document.getElementById('chk-auto-open-store').checked = !!cfg.auto_open_store_on_new;
     document.getElementById('chk-win-notify').checked = cfg.windows_notifications !== false;
+    document.getElementById('chk-notify-new').checked = cfg.notify_new_freebies !== false;
+    document.getElementById('chk-notify-err').checked = cfg.notify_on_error !== false;
     document.getElementById('inp-webhook').value = cfg.discord_webhook_url || '';
+    setDiscordMentionValue(cfg.discord_mention || '');
+    syncNotifyButtons();
     document.getElementById('toast-warning-box').classList.toggle('hidden', data.toast_enabled !== false);
 
     document.getElementById('chk-sched-enable').checked = state.schedule.enabled !== false;
@@ -3620,7 +4431,7 @@ async function initApp() {
     }
 
     updateSaveButtonState();
-    const shouldShowOnboarding = state.firstRun && !state.signedIn && !state.onboardingDismissed && state.mode !== 'notify_only';
+    const shouldShowOnboarding = state.firstRun && !state.onboardingDismissed;
     if (shouldShowOnboarding) {
       showOnboardingOverlay();
       setTimeout(revealAppShell, 240);

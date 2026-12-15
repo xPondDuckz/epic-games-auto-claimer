@@ -12,7 +12,7 @@ import webbrowser
 # =============================================================================
 # App Metadata — Edit your name & GitHub URL below before publishing/building!
 # =============================================================================
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.2.1"
 APP_AUTHOR = "xPondDuckz"
 APP_GITHUB_URL = "https://github.com/xPondDuckz/epic-games-auto-claimer"
 APP_LICENSE = "MIT License"
@@ -38,14 +38,17 @@ GUI_STRINGS = {
         "err_interval": "Interval must be a whole number between 1 and 24 hours.",
         "err_login_required": "Please sign in to Epic Games first to enable Auto-Claim (or switch to Notify-Only mode).",
         "status_test_ok": "Test notification sent!",
+        "status_test_none": "Enable Windows Notifications or enter a Discord Webhook URL first.",
         "status_test_warn": "Test completed with warnings: {detail}",
         "status_check_claimed": "Claimed: {titles}",
+        "status_check_found_safe": "Found {count} active free game(s): {titles}",
         "status_check_owned": "All current free games are already in your library.",
         "status_check_none": "No active free games found right now.",
         "status_check_auth": "Session expired — please sign in to Epic Games again.",
         "status_check_err": "Check failed: {detail}",
         "status_login_ok": "Signed in successfully{user}!",
         "status_login_fail": "Sign-in cancelled or timed out.",
+        "status_login_cancelled": "Sign-in cancelled.",
         "no_browser_found": "No supported Chromium browser found.",
         "security_summary": (
             "• Zero Password Storage: Logins stay exclusively inside your local isolated browser profile.\n"
@@ -64,14 +67,17 @@ GUI_STRINGS = {
         "err_interval": "ระยะเวลาต้องเป็นตัวเลขจำนวนเต็มระหว่าง 1 ถึง 24 ชั่วโมง",
         "err_login_required": "กรุณาเข้าสู่ระบบ Epic Games ก่อนบันทึกโหมดรับอัตโนมัติ (หรือเปลี่ยนเป็นโหมดแจ้งเตือนอย่างเดียว)",
         "status_test_ok": "ส่งการแจ้งเตือนทดสอบเรียบร้อยแล้ว!",
+        "status_test_none": "กรุณาเปิดแจ้งเตือน Windows หรือใส่ลิงก์ Discord Webhook ก่อนทดสอบ",
         "status_test_warn": "ทดสอบเสร็จสิ้นพร้อมคำเตือน: {detail}",
         "status_check_claimed": "กดรับเกมสำเร็จ: {titles}",
+        "status_check_found_safe": "พบเกมแจกฟรีตอนนี้ {count} เกม: {titles}",
         "status_check_owned": "เกมแจกฟรีทั้งหมดมีอยู่ในคลังของคุณแล้ว",
         "status_check_none": "ไม่พบเกมแจกฟรีในขณะนี้",
         "status_check_auth": "เซสชันหมดอายุ — กรุณาเข้าสู่ระบบ Epic Games ใหม่",
         "status_check_err": "ตรวจสอบล้มเหลว: {detail}",
         "status_login_ok": "เข้าสู่ระบบสำเร็จ{user}!",
         "status_login_fail": "ยกเลิกการเข้าสู่ระบบหรือหมดเวลา",
+        "status_login_cancelled": "ยกเลิกการเข้าสู่ระบบแล้ว",
         "no_browser_found": "ไม่พบเบราว์เซอร์ Chromium ที่รองรับในเครื่อง",
         "security_summary": (
             "• ไม่เก็บรหัสผ่าน: ข้อมูลการเข้าสู่ระบบอยู่เฉพาะในโฟลเดอร์โปรไฟล์เบราว์เซอร์แยกอิสระบนเครื่องของคุณ\n"
@@ -116,11 +122,19 @@ def check_latest_release(current_version=APP_VERSION, timeout=8):
         if not tag:
             return {"ok": False, "error": "No release tag found"}
         html_url = str(payload.get("html_url") or f"{APP_GITHUB_URL}/releases").strip()
+        release_name = str(payload.get("name") or tag).strip()
+        notes = str(payload.get("body") or "").strip()
+        if len(notes) > 2500:
+            notes = notes[:2497].rstrip() + "..."
+        published_at = str(payload.get("published_at") or "").strip()
         has_update = parse_semver(tag) > parse_semver(cur_clean)
         return {
             "ok": True,
             "current": cur_clean,
             "latest": tag,
+            "name": release_name,
+            "notes": notes,
+            "published_at": published_at,
             "has_update": has_update,
             "url": html_url,
         }
@@ -343,6 +357,7 @@ class SettingsBridge:
         self._first_run = bool(first_run)
         self._initial_tab = initial_tab if initial_tab in NAV_TABS else None
         self._busy_lock = threading.Lock()
+        self._login_cancel_event = threading.Event()
 
     def attach_window(self, window):
         self._window = window
@@ -370,16 +385,25 @@ class SettingsBridge:
         ]
         rows, claimed_count, last_checked = _load_history_rows(lang=lang)
         sched = epic_claimer._normalize_schedule(cfg.get("schedule"))
+        cache = epic_claimer.load_cache(epic_claimer.CACHE_FILE)
+        meta = cache.get("_meta") if isinstance(cache.get("_meta"), dict) else {}
+        signed_in = has_saved_login_profile()
+        account_name = str(meta.get("account_name") or "").strip() if signed_in else ""
 
         return {
             "config": {
                 "language": lang,
                 "country": cfg.get("country", "TH" if lang == "th" else "US"),
-                "mode": cfg.get("mode", "auto_claim"),
+                "mode": cfg.get("mode", "notify_only"),
                 "browser_path": cfg.get("browser_path", ""),
                 "hide_window": bool(cfg.get("hide_window", True)),
+                "capture_screenshots": bool(cfg.get("capture_screenshots", True)),
+                "auto_open_store_on_new": bool(cfg.get("auto_open_store_on_new", False)),
                 "windows_notifications": bool(cfg.get("windows_notifications", True)),
+                "notify_new_freebies": bool(cfg.get("notify_new_freebies", True)),
+                "notify_on_error": bool(cfg.get("notify_on_error", True)),
                 "discord_webhook_url": cfg.get("discord_webhook_url", ""),
+                "discord_mention": cfg.get("discord_mention", ""),
                 "schedule": sched,
                 "start_menu_shortcuts": bool(cfg.get("start_menu_shortcuts", True)),
             },
@@ -387,7 +411,8 @@ class SettingsBridge:
             "browsers": browsers,
             "claimed_count": claimed_count,
             "last_checked": last_checked,
-            "signed_in": has_saved_login_profile(),
+            "signed_in": signed_in,
+            "account_name": account_name,
             "toast_enabled": notifier.is_windows_toast_enabled(),
             "history": rows,
             "profile_dir": epic_claimer.PROFILE_DIR,
@@ -408,7 +433,7 @@ class SettingsBridge:
         lang = "th" if lang == "th" else "en"
         country = (country or ("TH" if lang == "th" else "US")).upper()
         try:
-            active, _upcoming = epic_api.fetch_free_games(lang=lang, country=country, timeout=12)
+            active, upcoming = epic_api.fetch_free_games(lang=lang, country=country, timeout=12)
             cache = epic_claimer.load_cache(epic_claimer.CACHE_FILE)
             out = []
             for g in active:
@@ -423,9 +448,20 @@ class SettingsBridge:
                     "end_formatted": epic_api.format_local_date(g.get("end"), lang=lang),
                     "owned": bool(entry.get("claimed")),
                 })
-            return {"ok": True, "games": out}
+            upcoming_out = []
+            for g in upcoming:
+                upcoming_out.append({
+                    "id": g.get("id"),
+                    "title": g.get("title") or "Untitled",
+                    "url": g.get("url") or "https://store.epicgames.com/free-games",
+                    "formatted_price": g.get("formatted_price") or "",
+                    "image": g.get("image") or "",
+                    "start_formatted": epic_api.format_local_date(g.get("start"), lang=lang),
+                    "end_formatted": epic_api.format_local_date(g.get("end"), lang=lang),
+                })
+            return {"ok": True, "games": out, "upcoming": upcoming_out}
         except Exception as exc:
-            return {"ok": False, "games": [], "error": str(exc)}
+            return {"ok": False, "games": [], "upcoming": [], "error": str(exc)}
 
     def get_history(self, lang="en"):
         lang = "th" if lang == "th" else "en"
@@ -479,8 +515,15 @@ class SettingsBridge:
         cfg["mode"] = mode_key
         cfg["browser_path"] = str(data.get("browser_path") or "").strip()
         cfg["hide_window"] = bool(data.get("hide_window", True))
+        cfg["capture_screenshots"] = bool(data.get("capture_screenshots", True))
+        cfg["auto_open_store_on_new"] = bool(data.get("auto_open_store_on_new", False))
         cfg["windows_notifications"] = bool(data.get("windows_notifications", True))
+        cfg["notify_new_freebies"] = bool(data.get("notify_new_freebies", True))
+        cfg["notify_on_error"] = bool(data.get("notify_on_error", True))
+        import notifier
+
         cfg["discord_webhook_url"] = str(data.get("discord_webhook_url") or "").strip()
+        cfg["discord_mention"] = notifier.sanitize_discord_mention(str(data.get("discord_mention") or ""))
         cfg["schedule"] = sched
         cfg["start_menu_shortcuts"] = want_shortcuts
 
@@ -508,7 +551,18 @@ class SettingsBridge:
             except Exception:
                 pass
 
-        if self._first_run:
+        from_onboarding = bool(data.get("from_onboarding"))
+        if from_onboarding:
+            self._first_run = False
+            if os.name == "nt":
+                try:
+                    import tray_app
+
+                    if not tray_app.is_tray_already_running():
+                        epic_claimer._launch_tray_detached()
+                except Exception:
+                    pass
+        elif self._first_run:
             threading.Timer(0.15, self._close_window).start()
 
         return {"ok": True, "warning": had_warning, "schedule": sched}
@@ -544,6 +598,13 @@ class SettingsBridge:
                 level, ok, status = "ok", True, "claimed"
             elif summary.get("active_count", 0) == 0:
                 msg, level, ok, status = t["status_check_none"], "info", True, "none"
+            elif cfg.get("mode") == "notify_only":
+                titles = ", ".join(summary.get("active_titles") or summary.get("new_titles") or [])
+                msg = t["status_check_found_safe"].format(
+                    count=summary.get("active_count", 0),
+                    titles=titles or "-",
+                )
+                level, ok, status = "ok", True, "found"
             else:
                 msg, level, ok, status = t["status_check_owned"], "ok", True, "owned"
 
@@ -563,6 +624,10 @@ class SettingsBridge:
         finally:
             self._busy_lock.release()
 
+    def cancel_sign_in(self):
+        self._login_cancel_event.set()
+        return {"ok": True}
+
     def sign_in(self, lang="en", browser_path=""):
         import epic_claimer
 
@@ -571,6 +636,7 @@ class SettingsBridge:
         if not self._busy_lock.acquire(blocking=False):
             return {"ok": False, "account_name": "", "message": "Another operation is already running."}
         try:
+            self._login_cancel_event.clear()
             cfg = epic_claimer.load_config(epic_claimer.CONFIG_FILE)
             resolved = (browser_path or "").strip() or epic_claimer.find_browser(cfg.get("browser_path", ""))
             if not resolved:
@@ -578,7 +644,12 @@ class SettingsBridge:
             logger = epic_claimer.setup_logging()
             logged_in, account_name = asyncio.run(
                 epic_claimer.wait_for_login(
-                    resolved, epic_claimer.PROFILE_DIR, lang=lang, timeout=300, logger=logger
+                    resolved,
+                    epic_claimer.PROFILE_DIR,
+                    lang=lang,
+                    timeout=300,
+                    logger=logger,
+                    cancel_event=self._login_cancel_event,
                 )
             )
             if logged_in:
@@ -589,6 +660,8 @@ class SettingsBridge:
                     "account_name": account_name or "",
                     "message": t["status_login_ok"].format(user=suffix),
                 }
+            if self._login_cancel_event.is_set():
+                return {"ok": False, "cancelled": True, "account_name": "", "message": t["status_login_cancelled"]}
             return {"ok": False, "account_name": "", "message": t["status_login_fail"]}
         except Exception as exc:
             return {"ok": False, "account_name": "", "message": f"Login error: {exc}"}
@@ -621,21 +694,23 @@ class SettingsBridge:
         threading.Timer(0.15, self._close_window).start()
         return {"ok": True}
 
-    def test_notification(self, lang="en", win_notify=True, webhook_url=""):
+    def test_notification(self, lang="en", win_notify=True, webhook_url="", mention=""):
         import notifier
 
         lang = "th" if lang == "th" else "en"
         t = GUI_STRINGS[lang]
+        wh = (webhook_url or "").strip()
+        if not win_notify and not wh:
+            return {"ok": False, "message": t["status_test_none"]}
         warnings = []
         if win_notify:
             if not notifier.send_windows_toast_test(lang=lang):
                 warnings.append("Windows Toast failed")
-        wh = (webhook_url or "").strip()
         if wh:
             if not notifier.validate_webhook_url(wh):
                 warnings.append(t["err_webhook"])
             else:
-                ok, detail = notifier.send_test_notification(wh, lang=lang)
+                ok, detail = notifier.send_test_notification(wh, lang=lang, mention=mention)
                 if not ok:
                     warnings.append(f"Discord: {detail}")
         if warnings:

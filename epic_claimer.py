@@ -145,11 +145,14 @@ DEFAULT_SCHEDULE = {
 DEFAULT_CONFIG = {
     "language": "en",
     "country": "TH",
-    "mode": "auto_claim",
+    "mode": "notify_only",
     "discord_webhook_url": "",
+    "discord_mention": "",
     "windows_notifications": True,
     "notify_new_freebies": True,
     "notify_on_error": True,
+    "capture_screenshots": True,
+    "auto_open_store_on_new": False,
     "hide_window": True,
     "max_screenshots": 30,
     "browser_path": "",
@@ -616,6 +619,7 @@ def install_schedule(lang="en", notify_only=False, schedule=None):
             capture_output=True,
             text=True,
             timeout=15,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         if res.returncode == 0:
             summary = format_schedule_summary(active_sched, lang=lang)
@@ -642,6 +646,7 @@ def remove_schedule(lang="en"):
             capture_output=True,
             text=True,
             timeout=15,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         if res.returncode == 0:
             cprint(t["unsched_ok"].format(name=TASK_NAME), C.GREEN + C.BOLD)
@@ -840,6 +845,7 @@ def run_test_notifications(cfg, lang=None):
         cprint(t["test_toast_skip"], C.DIM)
 
     webhook_url = (cfg.get("discord_webhook_url") or "").strip()
+    discord_mention = (cfg.get("discord_mention") or "").strip()
     if validate_webhook_url(webhook_url):
         cprint(t["testing_webhook"], C.CYAN)
         ok, detail = send_test_notification(webhook_url, lang=lang)
@@ -1081,35 +1087,35 @@ def run_setup_wizard(logger):
         [
             cli_ui.draw_option(
                 "1",
-                "รับเกมอัตโนมัติ (Auto-Claim)",
-                desc="ล็อกอินในโปรไฟล์แยก กดรับเกมให้เอง",
+                "โหมดปลอดภัย: แจ้งเตือน + เปิดหน้ากดรับเกม (Safe Mode)",
+                desc="ไม่ต้องล็อกอิน ถูกกฎ Epic 100% คลิกแจ้งเตือนเพื่อเปิดหน้ากดรับทันที",
                 recommended=True,
             ),
             cli_ui.draw_option(
                 "2",
-                "แจ้งเตือนอย่างเดียว (Notify-Only)",
-                desc="ไม่ต้องล็อกอิน ส่งแจ้งเตือนอย่างเดียว",
+                "กดรับเกมอัตโนมัติ (Auto-Claim — ตัวเลือกเสริม)",
+                desc="ล็อกอินในโปรไฟล์แยก (หมายเหตุ: อาจขัดต่อ ToS ของ Epic ใช้โดยรับความเสี่ยงเอง)",
             ),
         ]
         if lang == "th"
         else [
             cli_ui.draw_option(
                 "1",
-                "Auto-Claim",
-                desc="Isolated browser profile & automatic claiming",
+                "Safe Mode: Notify & Open Claim Page",
+                desc="100% ToS-safe, zero login — click alert to open store page",
                 recommended=True,
             ),
             cli_ui.draw_option(
                 "2",
-                "Notify-Only",
-                desc="Zero-Login — alerts only, no browser",
+                "Auto-Claim (Optional)",
+                desc="Isolated browser profile (Note: may violate Epic ToS, use at own risk)",
             ),
         ]
     )
     cli_ui.draw_card("โหมดการทำงาน" if lang == "th" else "Operating Mode", mode_lines, border_color=cli_ui.ACCENT)
     mode_prompt = "เลือกโหมด [1]: " if lang == "th" else "Select mode [1]: "
     mode_in = read_single_key(f"\n{C.BOLD}{mode_prompt}{C.RESET}", ("1", "2"), default="1")
-    is_notify_only = mode_in == "2"
+    is_notify_only = mode_in == "1"
     cfg["mode"] = "notify_only" if is_notify_only else "auto_claim"
 
     # Step 1: Epic Games Login (skipped in Zero-Login Notify-Only mode)
@@ -1297,6 +1303,7 @@ async def run_claim_cycle(cfg, logger, notify_only=False, summary_out=None, noti
     lang = cfg.get("language", "en")
     country = cfg.get("country", "TH")
     webhook_url = (cfg.get("discord_webhook_url") or "").strip()
+    discord_mention = (cfg.get("discord_mention") or "").strip()
     win_notify = bool(cfg.get("windows_notifications", True))
     desktop_notify = notify_fn or send_windows_toast
     summary = summary_out if isinstance(summary_out, dict) else {}
@@ -1322,6 +1329,7 @@ async def run_claim_cycle(cfg, logger, notify_only=False, summary_out=None, noti
         return 1
 
     summary["active_count"] = len(active_games)
+    summary["active_titles"] = [g["title"] for g in active_games]
     logger.info("Found %d active free game(s), %d upcoming.", len(active_games), len(upcoming_games))
     if not active_games:
         return 0
@@ -1338,27 +1346,36 @@ async def run_claim_cycle(cfg, logger, notify_only=False, summary_out=None, noti
     summary["new_titles"] = [g["title"] for g in new_games]
     if new_games and cfg.get("notify_new_freebies", True):
         if webhook_url:
-            ok, detail = send_new_freebies_alert(new_games, webhook_url, lang=lang)
+            ok, detail = send_new_freebies_alert(new_games, webhook_url, lang=lang, mention=discord_mention)
             logger.info("New freebies Discord alert (%d game(s)): ok=%s (%s)", len(new_games), ok, detail)
-        if notify_only and win_notify:
-            titles = ", ".join(g["title"] for g in new_games)
+        if notify_only:
             claim_url = (
                 (new_games[0].get("url") or "https://store.epicgames.com/free-games")
                 if len(new_games) == 1
                 else "https://store.epicgames.com/free-games"
             )
-            toast_title = f"เกมฟรีใหม่บน Epic: {titles}" if lang == "th" else f"Free on Epic: {titles}"
-            toast_msg = (
-                "คลิกเพื่อเปิดหน้ากดรับเกมบน Epic Games Store ได้เลย"
-                if lang == "th"
-                else "Click to open the Epic Games Store claim page."
-            )
-            if notify_fn is None:
-                action_label = "เปิดหน้ากดรับเกม" if lang == "th" else "Open Claim Page"
-                ok = send_windows_toast(toast_title, toast_msg, url=claim_url, action_label=action_label)
-            else:
-                ok = desktop_notify(toast_title, toast_msg)
-            logger.info("New freebies Windows toast (%d game(s)): ok=%s", len(new_games), ok)
+            if win_notify:
+                titles = ", ".join(g["title"] for g in new_games)
+                toast_title = f"เกมฟรีใหม่บน Epic: {titles}" if lang == "th" else f"Free on Epic: {titles}"
+                toast_msg = (
+                    "คลิกเพื่อเปิดหน้ากดรับเกมบน Epic Games Store ได้เลย"
+                    if lang == "th"
+                    else "Click to open the Epic Games Store claim page."
+                )
+                if notify_fn is None:
+                    action_label = "เปิดหน้ากดรับเกม" if lang == "th" else "Open Claim Page"
+                    ok = send_windows_toast(toast_title, toast_msg, url=claim_url, action_label=action_label)
+                else:
+                    ok = desktop_notify(toast_title, toast_msg)
+                logger.info("New freebies Windows toast (%d game(s)): ok=%s", len(new_games), ok)
+            if cfg.get("auto_open_store_on_new", False):
+                try:
+                    import webbrowser
+
+                    webbrowser.open(claim_url)
+                    logger.info("Auto-opened store claim page: %s", claim_url)
+                except Exception as exc:
+                    logger.warning("Failed to auto-open store page: %s", exc)
     for game in new_games:
         cache[game["id"]]["notified_at"] = now_iso
     save_cache(cache, CACHE_FILE)
@@ -1421,7 +1438,7 @@ async def run_claim_cycle(cfg, logger, notify_only=False, summary_out=None, noti
                             else "Please run `epic_claimer.py --setup` to sign in to your Epic Games account again."
                         )
                         if webhook_url:
-                            send_warning_alert("auth_expired", msg, webhook_url, lang=lang)
+                            send_warning_alert("auth_expired", msg, webhook_url, lang=lang, mention=discord_mention)
                         if win_notify:
                             toast_title = (
                                 "เซสชัน Epic Games หมดอายุ"
@@ -1441,8 +1458,9 @@ async def run_claim_cycle(cfg, logger, notify_only=False, summary_out=None, noti
                 set_auth_verified(True)
                 meta["auth_verified"] = True
 
+                ss_dir = SCREENSHOT_DIR if cfg.get("capture_screenshots", True) else None
                 for game in to_claim:
-                    result = await claim_single_game(cdp, port, game, SCREENSHOT_DIR, logger)
+                    result = await claim_single_game(cdp, port, game, ss_dir, logger)
                     status = result["status"]
                     entry = cache.setdefault(game["id"], {})
                     entry["title"] = game["title"]
@@ -1457,7 +1475,11 @@ async def run_claim_cycle(cfg, logger, notify_only=False, summary_out=None, noti
                             summary["claimed_titles"].append(game["title"])
                             if webhook_url:
                                 ok, detail = send_claim_success(
-                                    game, webhook_url, screenshot_path=result.get("screenshot"), lang=lang
+                                    game,
+                                    webhook_url,
+                                    screenshot_path=result.get("screenshot"),
+                                    lang=lang,
+                                    mention=discord_mention,
                                 )
                                 logger.info("Sent Discord claim confirmation: ok=%s (%s)", ok, detail)
                             if win_notify:
@@ -1496,6 +1518,7 @@ async def run_claim_cycle(cfg, logger, notify_only=False, summary_out=None, noti
                                     lang=lang,
                                     screenshot_path=result.get("screenshot"),
                                     url=game.get("url"),
+                                    mention=discord_mention,
                                 )
                             if win_notify:
                                 toast_title = (
@@ -1526,7 +1549,8 @@ async def run_claim_cycle(cfg, logger, notify_only=False, summary_out=None, noti
             except Exception:
                 pass
         cleanup_profile_browser(PROFILE_DIR)
-        prune_screenshots(SCREENSHOT_DIR, max_keep=int(cfg.get("max_screenshots", 30)))
+        if cfg.get("capture_screenshots", True):
+            prune_screenshots(SCREENSHOT_DIR, max_keep=int(cfg.get("max_screenshots", 30)))
 
     return 0
 

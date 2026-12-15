@@ -15,11 +15,19 @@ import requests
 
 from epic_api import format_local_date, parse_iso_utc
 
-AVATAR_URL = "https://upload.wikimedia.org/wikipedia/commons/thumb/3/31/Epic_Games_logo.svg/882px-Epic_Games_logo.svg.png"
+AVATAR_URL = "https://raw.githubusercontent.com/xPondDuckz/epic-games-auto-claimer/main/assets/app_icon.png"
 TOAST_APP_ID = r"{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe"
 WEBHOOK_PATTERN = re.compile(
     r"^https://(?:(?:canary|ptb)\.)?discord(?:app)?\.com/api/webhooks/\d+/[A-Za-z0-9._-]+/?$"
 )
+MENTION_PATTERN = re.compile(r"^(?:@here|@everyone|<@(?:!|&)?\d{15,22}>)$")
+
+
+def sanitize_discord_mention(mention):
+    if not mention or not isinstance(mention, str):
+        return ""
+    clean = mention.strip()
+    return clean if MENTION_PATTERN.match(clean) else ""
 
 
 def validate_webhook_url(url):
@@ -71,18 +79,18 @@ def _post_discord(webhook_url, payload, screenshot_path=None, timeout=15):
         return False, str(exc)
 
 
-def send_test_notification(webhook_url, lang="en"):
+def send_test_notification(webhook_url, lang="en", mention=""):
     if lang == "th":
         embed = {
             "title": "ทดสอบการเชื่อมต่อ Discord Webhook สำเร็จ",
-            "description": "Epic Games Auto-Claimer พร้อมส่งแจ้งเตือนเมื่อมีเกมฟรีใหม่หรือรับเกมเข้าคลังแล้ว",
+            "description": "Epic Games Auto-Claimer พร้อมส่งแจ้งเตือนเมื่อมีเกมฟรีใหม่หรือรับเกมเข้าคลังแล้ว\n\n**[เปิดหน้าเกมฟรี Epic Games Store](https://store.epicgames.com/free-games)**",
             "color": 0x0078F2,
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
     else:
         embed = {
             "title": "Discord Webhook Connected",
-            "description": "Epic Games Auto-Claimer is ready to notify you about free games and auto-claims.",
+            "description": "Epic Games Auto-Claimer is ready to notify you about free games and auto-claims.\n\n**[Open Epic Games Free Games](https://store.epicgames.com/free-games)**",
             "color": 0x0078F2,
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
@@ -91,10 +99,13 @@ def send_test_notification(webhook_url, lang="en"):
         "avatar_url": AVATAR_URL,
         "embeds": [embed],
     }
+    clean_mention = sanitize_discord_mention(mention)
+    if clean_mention:
+        payload["content"] = clean_mention
     return _post_discord(webhook_url, payload)
 
 
-def send_new_freebies_alert(games, webhook_url, lang="en"):
+def send_new_freebies_alert(games, webhook_url, lang="en", mention=""):
     if not games or not validate_webhook_url(webhook_url):
         return False, "skipped"
 
@@ -143,10 +154,13 @@ def send_new_freebies_alert(games, webhook_url, lang="en"):
         "avatar_url": AVATAR_URL,
         "embeds": embeds,
     }
+    clean_mention = sanitize_discord_mention(mention)
+    if clean_mention:
+        payload["content"] = clean_mention
     return _post_discord(webhook_url, payload)
 
 
-def send_claim_success(game, webhook_url, screenshot_path=None, lang="en"):
+def send_claim_success(game, webhook_url, screenshot_path=None, lang="en", mention=""):
     if not validate_webhook_url(webhook_url):
         return False, "skipped"
 
@@ -190,10 +204,13 @@ def send_claim_success(game, webhook_url, screenshot_path=None, lang="en"):
         "avatar_url": AVATAR_URL,
         "embeds": [embed],
     }
+    clean_mention = sanitize_discord_mention(mention)
+    if clean_mention:
+        payload["content"] = clean_mention
     return _post_discord(webhook_url, payload, screenshot_path=screenshot_path)
 
 
-def send_warning_alert(kind, message, webhook_url, lang="en", screenshot_path=None, url=None):
+def send_warning_alert(kind, message, webhook_url, lang="en", screenshot_path=None, url=None, mention=""):
     if not validate_webhook_url(webhook_url):
         return False, "skipped"
 
@@ -234,6 +251,9 @@ def send_warning_alert(kind, message, webhook_url, lang="en", screenshot_path=No
         "avatar_url": AVATAR_URL,
         "embeds": [embed],
     }
+    clean_mention = sanitize_discord_mention(mention)
+    if clean_mention:
+        payload["content"] = clean_mention
     return _post_discord(webhook_url, payload, screenshot_path=screenshot_path)
 
 

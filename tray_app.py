@@ -61,6 +61,7 @@ ID_SETUP = 1005
 ID_LOGOUT = 1006
 ID_RESET = 1007
 ID_EXIT = 1008
+ID_OPEN_STORE = 1009
 
 LRESULT = ctypes.c_ssize_t
 HCURSOR = wintypes.HANDLE
@@ -123,6 +124,7 @@ TRAY_STRINGS = {
         "tooltip": "Epic Games Auto-Claimer",
         "menu_check_claim": "Check & Claim Now",
         "menu_check_notify": "Check Free Games Now",
+        "menu_open_store": "Open Free Games Store",
         "menu_history": "View Claimed History",
         "menu_screenshots": "Open Screenshots Folder",
         "menu_test_notify": "Test Notification",
@@ -182,6 +184,7 @@ TRAY_STRINGS = {
         "tooltip": "Epic Games Auto-Claimer (รับเกมฟรีอัตโนมัติ)",
         "menu_check_claim": "ตรวจสอบและกดรับเกมตอนนี้",
         "menu_check_notify": "ตรวจสอบเกมฟรีตอนนี้",
+        "menu_open_store": "เปิดหน้าเกมฟรี Epic ในเบราว์เซอร์",
         "menu_history": "ดูประวัติการรับเกมฟรี",
         "menu_screenshots": "เปิดโฟลเดอร์ภาพหน้าจอ (Screenshots)",
         "menu_test_notify": "ทดสอบการแจ้งเตือน",
@@ -811,6 +814,7 @@ class EpicTrayApp:
             return
         try:
             _user32.AppendMenuW(hmenu, MF_STRING, ID_CHECK_NOW, check_label)
+            _user32.AppendMenuW(hmenu, MF_STRING, ID_OPEN_STORE, ts["menu_open_store"])
             _user32.AppendMenuW(hmenu, MF_STRING, ID_HISTORY, ts["menu_history"])
             _user32.AppendMenuW(hmenu, MF_STRING, ID_SCREENSHOTS, ts["menu_screenshots"])
             _user32.AppendMenuW(hmenu, MF_STRING, ID_TEST_NOTIFY, ts["menu_test_notify"])
@@ -842,6 +846,9 @@ class EpicTrayApp:
 
         if cmd_id == ID_CHECK_NOW:
             threading.Thread(target=self._run_claim_worker, kwargs={"manual": True}, daemon=True).start()
+        elif cmd_id == ID_OPEN_STORE:
+            import webbrowser
+            webbrowser.open("https://store.epicgames.com/free-games")
         elif cmd_id == ID_HISTORY:
             self._spawn_gui_action(["--history", "--gui"])
         elif cmd_id == ID_SCREENSHOTS:

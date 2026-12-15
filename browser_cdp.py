@@ -428,7 +428,7 @@ async def _try_read_display_name(port):
         return ""
 
 
-async def wait_for_login(browser_path, profile_dir, lang="en", timeout=300, logger=None):
+async def wait_for_login(browser_path, profile_dir, lang="en", timeout=300, logger=None, cancel_event=None):
     port = get_free_port()
     url_locale = "th" if lang == "th" else "en-US"
     login_url = (
@@ -449,6 +449,10 @@ async def wait_for_login(browser_path, profile_dir, lang="en", timeout=300, logg
             cdp = CDPClient(ws)
             deadline = time.monotonic() + timeout
             while time.monotonic() < deadline:
+                if cancel_event is not None and cancel_event.is_set():
+                    if logger:
+                        logger.info("Epic Games login wait cancelled by user.")
+                    break
                 try:
                     res = await cdp.send("Storage.getCookies", timeout=5)
                 except websockets.ConnectionClosed:
@@ -468,7 +472,10 @@ async def wait_for_login(browser_path, profile_dir, lang="en", timeout=300, logg
                     logged_in = True
                     break
 
-                await asyncio.sleep(1.5)
+                for _ in range(3):
+                    if cancel_event is not None and cancel_event.is_set():
+                        break
+                    await asyncio.sleep(0.5)
 
             try:
                 await cdp.send("Browser.close", timeout=5)
@@ -516,6 +523,8 @@ async def _try_click_order_in_oopif(port):
 
 
 async def _capture_screenshot(cdp, screenshot_dir, prefix, slug):
+    if not screenshot_dir:
+        return None
     os.makedirs(screenshot_dir, exist_ok=True)
     safe_slug = re.sub(r"[^a-zA-Z0-9_-]+", "-", slug or "game").strip("-")[:60] or "game"
     path = os.path.join(screenshot_dir, f"{prefix}_{safe_slug}_{int(time.time())}.png")
