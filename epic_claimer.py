@@ -75,7 +75,9 @@ class C:
 
 
 def is_gui_build():
-    """Return True when running as a frozen windowed (console=False) executable."""
+    """Return True when running as a frozen windowed executable or pythonw.exe."""
+    if os.path.basename(getattr(sys, "executable", "") or "").lower() == "pythonw.exe":
+        return True
     return bool(getattr(sys, "frozen", False) and (sys.stdout is None or sys.stdin is None))
 
 

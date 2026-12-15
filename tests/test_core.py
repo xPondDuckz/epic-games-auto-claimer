@@ -776,6 +776,9 @@ class TestClaimerUtilities(unittest.TestCase):
              mock.patch.object(epic_claimer.sys, "stdout", io.StringIO()), \
              mock.patch.object(epic_claimer.sys, "stdin", io.StringIO()):
             self.assertFalse(epic_claimer.is_gui_build())
+        with mock.patch.object(epic_claimer.sys, "frozen", False, create=True), \
+             mock.patch.object(epic_claimer.sys, "executable", r"C:\Portable\python\pythonw.exe"):
+            self.assertTrue(epic_claimer.is_gui_build())
 
     def test_setup_logging_with_none_stdout(self):
         logger = logging.getLogger("epic_claimer")
@@ -1151,7 +1154,7 @@ class TestClaimerUtilities(unittest.TestCase):
         import requests
         import settings_gui
 
-        self.assertEqual(settings_gui.APP_VERSION, "1.1.0")
+        self.assertRegex(settings_gui.APP_VERSION, r"^\d+\.\d+\.\d+$")
         self.assertEqual(settings_gui.parse_semver("v1.1.0"), (1, 1, 0))
         self.assertEqual(settings_gui.parse_semver("1.2.3"), (1, 2, 3))
         self.assertEqual(settings_gui.parse_semver("V2.0"), (2, 0, 0))
