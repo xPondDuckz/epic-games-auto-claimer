@@ -624,6 +624,7 @@ class EpicTrayApp:
                 )
             )
             if logged_in:
+                epic_claimer.set_auth_verified(True, account_name)
                 suffix = f" ({account_name})" if account_name else ""
                 self.show_tray_notification(
                     ts["logout_done_title"],

@@ -56,15 +56,23 @@ jobs:
       - name: Install dependencies & PyInstaller
         run: pip install -r requirements.txt pyinstaller
 
-      - name: Build standalone EpicAutoClaim-GUI.exe and EpicAutoClaim-CLI.exe
+      - name: Build Portable GUI, Standalone GUI, and CLI executables
         run: |
+          pyinstaller EpicAutoClaim-GUI-Portable.spec
           pyinstaller EpicAutoClaim-GUI.spec
           pyinstaller EpicAutoClaim-CLI.spec
+
+      - name: Package Portable GUI folder as ZIP
+        shell: pwsh
+        run: |
+          if (Test-Path dist/EpicAutoClaim-GUI-Portable.zip) { Remove-Item -Force dist/EpicAutoClaim-GUI-Portable.zip }
+          Compress-Archive -Path dist/EpicAutoClaim-GUI-Portable -DestinationPath dist/EpicAutoClaim-GUI-Portable.zip -Force
 
       - name: Generate SHA-256 checksums
         shell: pwsh
         run: |
           $lines = @(
+            "$((Get-FileHash -Path dist/EpicAutoClaim-GUI-Portable.zip -Algorithm SHA256).Hash)  EpicAutoClaim-GUI-Portable.zip"
             "$((Get-FileHash -Path dist/EpicAutoClaim-GUI.exe -Algorithm SHA256).Hash)  EpicAutoClaim-GUI.exe"
             "$((Get-FileHash -Path dist/EpicAutoClaim-CLI.exe -Algorithm SHA256).Hash)  EpicAutoClaim-CLI.exe"
           )
@@ -76,6 +84,7 @@ jobs:
         with:
           name: EpicAutoClaim-windows
           path: |
+            dist/EpicAutoClaim-GUI-Portable.zip
             dist/EpicAutoClaim-GUI.exe
             dist/EpicAutoClaim-CLI.exe
             dist/SHA256SUMS.txt
@@ -85,6 +94,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
+            dist/EpicAutoClaim-GUI-Portable.zip
             dist/EpicAutoClaim-GUI.exe
             dist/EpicAutoClaim-CLI.exe
             dist/SHA256SUMS.txt

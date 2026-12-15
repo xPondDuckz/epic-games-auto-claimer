@@ -17,6 +17,7 @@ People are rightly cautious about browser extensions and closed-source `.exe` fi
    - `store-site-backend-static.ak.epicgames.com` — public free-games JSON feed
    - `store.epicgames.com` — opened inside your own local Edge/Chrome/Brave browser (Auto-Claim mode only)
    - `discord.com/api/webhooks/...` — **only** if you explicitly enter your own Discord Webhook URL
+   - `api.github.com/repos/xPondDuckz/epic-games-auto-claimer/releases/latest` — **opt-in read-only check**, contacted **only** when you manually click **Check for Updates** on the About tab (never contacted on startup or in the background)
    - `127.0.0.1` (localhost) — local Chrome DevTools Protocol connection to your browser
    - **Windows Desktop Notifications (Toast)** — uses local PowerShell WinRT (`Windows.UI.Notifications.ToastNotificationManager`) strictly on your machine, with **zero extra network calls** and zero third-party packages.
    - Zero analytics, zero telemetry, zero third-party servers.
@@ -53,7 +54,7 @@ schtasks /Delete /TN EpicGamesAutoClaimer /F
 
 - **ไม่เก็บรหัสผ่านและไม่ยุ่งกับเบราว์เซอร์หลัก**: โหมดรับเกมอัตโนมัติแยกโปรไฟล์ไว้ที่ `%USERPROFILE%\.epic_auto_claim_profile` ต่างหาก จึงมองไม่เห็นรหัสผ่าน คุกกี้ธนาคาร หรือบัญชีอื่นในเบราว์เซอร์ที่คุณใช้งานประจำ
 - **ไม่อยากล็อกอินเลยก็ใช้ได้**: ในหน้า `--setup` เลือกโหมด `[2] แจ้งเตือนอย่างเดียว` ระบบจะเช็คเกมฟรีจาก API สาธารณะของ Epic แล้วส่งลิงก์เข้า Discord ให้คุณไปกดรับเอง
-- **ไม่มีสปายแวร์ / ไม่มีขุดคริปโต / ไม่ส่งข้อมูลกลับเซิร์ฟเวอร์อื่น**: โค้ด Python ทั้งหมดมีแค่ 5 ไฟล์สั้นๆ อ่านเองหรือโยนให้ AI ตรวจทั้งโฟลเดอร์ได้ใน 2 นาที (แม้แต่ไอคอน System Tray ใน `tray_app.py` ก็เขียนด้วย Python stdlib `ctypes` ล้วนๆ ไม่ลงไลบรารีเพิ่ม)
+- **ไม่มีสปายแวร์ / ไม่มีขุดคริปโต / ไม่ส่งข้อมูลกลับเซิร์ฟเวอร์อื่น**: โค้ด Python ทั้งหมดมีแค่ 5 ไฟล์สั้นๆ อ่านเองหรือโยนให้ AI ตรวจทั้งโฟลเดอร์ได้ใน 2 นาที (แม้แต่ไอคอน System Tray ใน `tray_app.py` ก็เขียนด้วย Python stdlib `ctypes` ล้วนๆ ไม่ลงไลบรารีเพิ่ม) ส่วนการเช็คอัปเดต (`api.github.com`) จะเชื่อมต่อเฉพาะเมื่อคุณกดปุ่ม **ตรวจสอบอัปเดต** เองในหน้า "เกี่ยวกับ" เท่านั้น (ไม่เช็คอัตโนมัติตอนเปิดโปรแกรม)
 - **การแจ้งเตือนบนหน้าจอ Windows (Toast)**: ใช้คำสั่ง PowerShell WinRT (`ToastNotificationManager`) บนเครื่องของคุณเท่านั้น ไม่มีการเชื่อมต่อเน็ตเพิ่มและไม่ใช้ไลบรารีภายนอก
 - **ไฟล์ `.exe` สร้างจาก GitHub Actions โดยตรง**: ตรวจสอบค่า `SHA256` เทียบกับไฟล์ `SHA256SUMS.txt` ได้ หรือรันจากโค้ด Python ตรงๆ ได้เลย
 - **ถอนการติดตั้ง / ลบล็อกอินได้ทันทีแม้ลบไฟล์ `.exe` ไปแล้ว**: เปิด PowerShell แล้วรัน 2 คำสั่งนี้เพื่อลบโปรไฟล์ล็อกอินและงานตั้งเวลาออกทั้งหมด:

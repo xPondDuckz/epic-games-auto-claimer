@@ -485,12 +485,15 @@ class TestClaimerUtilities(unittest.TestCase):
             with open(os.path.join(prof, "Default", "Cookies"), "wb") as fh:
                 fh.write(b"cookie-data")
 
+            cache_path = os.path.join(parent, "epic_history.json")
+            epic_claimer.set_auth_verified(True, account_name="Tester", cache_path=cache_path)
             with mock.patch.object(epic_claimer, "cleanup_profile_browser") as mock_clean:
-                gone = epic_claimer.clear_login_profile(prof)
+                gone = epic_claimer.clear_login_profile(prof, cache_path=cache_path)
 
             mock_clean.assert_called_once_with(prof)
             self.assertTrue(gone)
             self.assertFalse(os.path.exists(prof))
+            self.assertFalse(epic_claimer.load_cache(cache_path).get("_meta", {}).get("auth_verified"))
 
     def test_reset_all_data_cleans_files_logs_and_profile(self):
         with tempfile.TemporaryDirectory() as parent:
@@ -814,11 +817,14 @@ class TestClaimerUtilities(unittest.TestCase):
 
         # has_saved_login_profile check
         with tempfile.TemporaryDirectory() as tmpdir:
-            self.assertFalse(settings_gui.has_saved_login_profile(os.path.join(tmpdir, "missing")))
+            cache_path = os.path.join(tmpdir, "epic_history.json")
+            self.assertFalse(settings_gui.has_saved_login_profile(os.path.join(tmpdir, "missing"), cache_path=cache_path))
             os.makedirs(os.path.join(tmpdir, "Default", "Network"), exist_ok=True)
             with open(os.path.join(tmpdir, "Default", "Network", "Cookies"), "w", encoding="utf-8") as fh:
                 fh.write("cookie-data")
-            self.assertTrue(settings_gui.has_saved_login_profile(tmpdir))
+            self.assertFalse(settings_gui.has_saved_login_profile(tmpdir, cache_path=cache_path))
+            epic_claimer.set_auth_verified(True, account_name="SmokeUser", cache_path=cache_path)
+            self.assertTrue(settings_gui.has_saved_login_profile(tmpdir, cache_path=cache_path))
 
         # --history --gui opens standalone history window
         with mock.patch.object(settings_gui, "open_history_window", return_value=True) as mock_hist, \
@@ -1120,10 +1126,11 @@ class TestClaimerUtilities(unittest.TestCase):
                 self.assertTrue(res_notify["ok"])
                 self.assertTrue(os.path.isfile(cfg_path))
 
-                # Once a saved login profile exists, first-run auto_claim succeeds
+                # Once a saved login profile exists AND auth is verified, first-run auto_claim succeeds
                 os.makedirs(prof_dir, exist_ok=True)
                 with open(os.path.join(prof_dir, "Local State"), "w", encoding="utf-8") as fh:
                     fh.write("{}")
+                epic_claimer.set_auth_verified(True, account_name="Tester", cache_path=cache_path)
                 res_authed = bridge.save_settings({
                     "language": "th",
                     "mode": "auto_claim",
@@ -1139,6 +1146,160 @@ class TestClaimerUtilities(unittest.TestCase):
                 })
                 self.assertTrue(res_authed["ok"])
                 self.assertTrue(os.path.isfile(cfg_path))
+
+    def test_parse_semver_and_check_latest_release(self):
+        import requests
+        import settings_gui
+
+        self.assertEqual(settings_gui.APP_VERSION, "1.1.0")
+        self.assertEqual(settings_gui.parse_semver("v1.1.0"), (1, 1, 0))
+        self.assertEqual(settings_gui.parse_semver("1.2.3"), (1, 2, 3))
+        self.assertEqual(settings_gui.parse_semver("V2.0"), (2, 0, 0))
+        self.assertEqual(settings_gui.parse_semver("1.1.0-beta.1"), (1, 1, 0))
+        self.assertEqual(settings_gui.parse_semver("invalid"), (0, 0, 0))
+        self.assertGreater(settings_gui.parse_semver("v1.2.0"), settings_gui.parse_semver("1.1.0"))
+        self.assertGreater(settings_gui.parse_semver("v1.1.1"), settings_gui.parse_semver("v1.1.0"))
+
+        def _fake_resp(status_code=200, payload=None):
+            r = mock.MagicMock()
+            r.status_code = status_code
+            r.json.return_value = payload if payload is not None else {}
+            return r
+
+        # Newer release available
+        with mock.patch.object(
+            requests,
+            "get",
+            return_value=_fake_resp(
+                200,
+                {
+                    "tag_name": "v1.2.0",
+                    "html_url": "https://github.com/xPondDuckz/epic-games-auto-claimer/releases/tag/v1.2.0",
+                },
+            ),
+        ) as mock_get:
+            res = settings_gui.check_latest_release(current_version="1.1.0", timeout=5)
+            self.assertTrue(res["ok"])
+            self.assertTrue(res["has_update"])
+            self.assertEqual(res["current"], "1.1.0")
+            self.assertEqual(res["latest"], "v1.2.0")
+            self.assertIn("/releases/tag/v1.2.0", res["url"])
+            mock_get.assert_called_once()
+
+        # Same version (up to date)
+        with mock.patch.object(
+            requests,
+            "get",
+            return_value=_fake_resp(200, {"tag_name": "v1.1.0", "html_url": "https://example.com/r"}),
+        ):
+            res = settings_gui.check_latest_release(current_version="1.1.0")
+            self.assertTrue(res["ok"])
+            self.assertFalse(res["has_update"])
+            self.assertEqual(res["latest"], "v1.1.0")
+
+        # Older remote version (local dev ahead)
+        with mock.patch.object(
+            requests,
+            "get",
+            return_value=_fake_resp(200, {"tag_name": "v1.0.0", "html_url": "https://example.com/r"}),
+        ):
+            res = settings_gui.check_latest_release(current_version="1.1.0")
+            self.assertTrue(res["ok"])
+            self.assertFalse(res["has_update"])
+
+        # Non-200 HTTP error
+        with mock.patch.object(requests, "get", return_value=_fake_resp(403)):
+            res = settings_gui.check_latest_release(current_version="1.1.0")
+            self.assertFalse(res["ok"])
+            self.assertIn("403", res["error"])
+
+        # Network exception
+        with mock.patch.object(requests, "get", side_effect=OSError("offline")):
+            res = settings_gui.check_latest_release(current_version="1.1.0")
+            self.assertFalse(res["ok"])
+            self.assertIn("offline", res["error"])
+
+        # SettingsBridge exposes check_for_updates()
+        bridge = settings_gui.SettingsBridge()
+        with mock.patch.object(
+            settings_gui,
+            "check_latest_release",
+            return_value={"ok": True, "current": "1.1.0", "latest": "v1.1.0", "has_update": False, "url": ""},
+        ) as mock_check:
+            b_res = bridge.check_for_updates()
+            self.assertTrue(b_res["ok"])
+            self.assertFalse(b_res["has_update"])
+            mock_check.assert_called_once_with(current_version=settings_gui.APP_VERSION)
+
+    def test_portable_spec_and_ui_update_button(self):
+        import settings_gui
+
+        repo_dir = os.path.dirname(os.path.abspath(settings_gui.__file__))
+        spec_path = os.path.join(repo_dir, "EpicAutoClaim-GUI-Portable.spec")
+        self.assertTrue(os.path.isfile(spec_path), "Missing EpicAutoClaim-GUI-Portable.spec")
+        with open(spec_path, "r", encoding="utf-8") as fh:
+            spec_text = fh.read()
+        self.assertIn("COLLECT(", spec_text)
+        self.assertIn("exclude_binaries=True", spec_text)
+        self.assertIn("upx=False", spec_text)
+        self.assertIn("console=False", spec_text)
+        self.assertIn('name="EpicAutoClaim-GUI-Portable"', spec_text)
+
+        with open(settings_gui.get_ui_html_path(), "r", encoding="utf-8") as fh:
+            html = fh.read()
+        for token in (
+            'id="btn-check-updates"',
+            'id="about-update-status"',
+            "handleCheckUpdates",
+            "check_for_updates",
+            "ตรวจสอบอัปเดต",
+        ):
+            self.assertIn(token, html)
+
+    def test_has_saved_login_profile_requires_auth_verified(self):
+        import settings_gui
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            prof_dir = os.path.join(tmpdir, ".epic_auto_claim_profile")
+            cache_path = os.path.join(tmpdir, "epic_history.json")
+            os.makedirs(os.path.join(prof_dir, "Default", "Network"), exist_ok=True)
+            with open(os.path.join(prof_dir, "Default", "Network", "Cookies"), "w", encoding="utf-8") as fh:
+                fh.write("stale-cookies")
+
+            # Profile dir exists on disk, but _meta.auth_verified is missing -> False
+            self.assertFalse(settings_gui.has_saved_login_profile(prof_dir, cache_path=cache_path))
+            self.assertFalse(epic_claimer.has_saved_login_profile(prof_dir, cache_path=cache_path))
+
+            # After set_auth_verified(True) -> True
+            epic_claimer.set_auth_verified(True, account_name="PlayerOne", cache_path=cache_path)
+            self.assertTrue(settings_gui.has_saved_login_profile(prof_dir, cache_path=cache_path))
+            self.assertEqual(epic_claimer.load_cache(cache_path)["_meta"].get("account_name"), "PlayerOne")
+
+            # After set_auth_verified(False) -> False and account_name cleared
+            epic_claimer.set_auth_verified(False, cache_path=cache_path)
+            self.assertFalse(settings_gui.has_saved_login_profile(prof_dir, cache_path=cache_path))
+            self.assertNotIn("account_name", epic_claimer.load_cache(cache_path).get("_meta", {}))
+
+            # SettingsBridge.check_now() returns logged_in=False and status="auth_expired" on rc=2
+            cfg_path = os.path.join(tmpdir, "config.json")
+            epic_claimer.save_config(dict(epic_claimer.DEFAULT_CONFIG), cfg_path)
+            epic_claimer.set_auth_verified(True, account_name="PlayerOne", cache_path=cache_path)
+
+            async def _fake_expired_cycle(cfg, logger, notify_only=False, summary_out=None, notify_fn=None):
+                epic_claimer.set_auth_verified(False, cache_path=cache_path)
+                if summary_out is not None:
+                    summary_out["auth_expired"] = True
+                return 2
+
+            with mock.patch.object(epic_claimer, "CONFIG_FILE", cfg_path), \
+                 mock.patch.object(epic_claimer, "CACHE_FILE", cache_path), \
+                 mock.patch.object(epic_claimer, "PROFILE_DIR", prof_dir), \
+                 mock.patch.object(epic_claimer, "run_claim_cycle", side_effect=_fake_expired_cycle):
+                bridge = settings_gui.SettingsBridge()
+                res = bridge.check_now()
+            self.assertFalse(res["ok"])
+            self.assertEqual(res["status"], "auth_expired")
+            self.assertFalse(res["logged_in"])
 
 
 if __name__ == "__main__":

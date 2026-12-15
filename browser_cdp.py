@@ -331,6 +331,8 @@ def launch_browser(browser_path, profile_dir, port, hide_window=False, start_url
     ]
     if hide_window:
         cmd.append("--window-position=-2400,-2400")
+    else:
+        cmd.append("--window-position=120,80")
     if start_url:
         cmd.append(start_url)
     return subprocess.Popen(cmd)

@@ -1074,6 +1074,7 @@
     align-items: center;
     justify-content: center;
     padding: 28px;
+    overflow: hidden;
     background:
       radial-gradient(720px 340px at 50% -60px, rgba(0, 120, 242, 0.24), transparent 72%),
       radial-gradient(460px 260px at 80% 105%, rgba(56, 189, 248, 0.10), transparent 70%),
@@ -1081,6 +1082,50 @@
     opacity: 1;
     transition: opacity 0.22s ease, transform 0.24s ease;
   }
+  .onb-aurora {
+    position: absolute;
+    inset: -12%;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(560px 360px at 50% 42%, rgba(0, 120, 242, 0.16), transparent 68%),
+      radial-gradient(440px 280px at 62% 58%, rgba(56, 189, 248, 0.09), transparent 70%);
+    filter: blur(28px);
+    will-change: transform, opacity;
+    animation: auroraBreathe 12s ease-in-out infinite alternate;
+  }
+  @keyframes auroraBreathe {
+    0%   { opacity: 0.75; transform: scale(1); }
+    100% { opacity: 1;    transform: scale(1.06); }
+  }
+  @keyframes onbFadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .onboarding-overlay:not(.hidden) .onb-logo,
+  .onboarding-overlay:not(.hidden) .onb-title,
+  .onboarding-overlay:not(.hidden) .onb-trust-pills,
+  .onboarding-overlay:not(.hidden) .onb-field,
+  .onboarding-overlay:not(.hidden) .onb-cta,
+  .onboarding-overlay:not(.hidden) .onb-status,
+  .onboarding-overlay:not(.hidden) .onb-divider,
+  .onboarding-overlay:not(.hidden) .onb-secondary {
+    animation: onbFadeUp 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .onboarding-overlay:not(.hidden) .onb-logo { animation-delay: 0ms; }
+  .onboarding-overlay:not(.hidden) .onb-title,
+  .onboarding-overlay:not(.hidden) .onb-trust-pills { animation-delay: 60ms; }
+  .onboarding-overlay:not(.hidden) .onb-field { animation-delay: 120ms; }
+  .onboarding-overlay:not(.hidden) .onb-cta,
+  .onboarding-overlay:not(.hidden) .onb-status,
+  .onboarding-overlay:not(.hidden) .onb-divider,
+  .onboarding-overlay:not(.hidden) .onb-secondary { animation-delay: 180ms; }
   #onboarding-overlay {
     transition: opacity 0.22s ease, transform 0.24s ease;
   }
@@ -1095,6 +1140,7 @@
     top: 20px;
     right: 24px;
     width: 148px;
+    z-index: 2;
   }
 
   [data-brand="auto"]    { --brand-color: #0078F2; --brand-rgb: 0, 120, 242;  --brand-glow: rgba(0, 120, 242, 0.42); }
@@ -1110,9 +1156,10 @@
     --brand-rgb: 0, 120, 242;
     --brand-glow: rgba(0, 120, 242, 0.42);
     position: relative;
+    z-index: 1;
     width: calc(100% - 32px);
     max-width: 520px;
-    overflow: hidden;
+    overflow: visible;
     background:
       radial-gradient(ellipse 68% 34% at 50% 0%, rgba(var(--brand-rgb), 0.16) 0%, transparent 72%),
       linear-gradient(180deg, rgba(19, 25, 38, 0.96), rgba(13, 18, 28, 0.98));
@@ -1127,9 +1174,10 @@
     content: '';
     position: absolute;
     top: 0;
-    left: 0;
-    right: 0;
+    left: 16px;
+    right: 16px;
     height: 3px;
+    border-radius: 2px;
     background: linear-gradient(90deg, transparent 5%, var(--brand-color) 50%, transparent 95%);
     opacity: 0.92;
     pointer-events: none;
@@ -1158,6 +1206,8 @@
   }
 
   .onb-trust-pills {
+    position: relative;
+    z-index: 5;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -1167,6 +1217,7 @@
   }
 
   .onb-trust-pill {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -1176,6 +1227,59 @@
     font-weight: 600;
     border: 1px solid transparent;
     white-space: nowrap;
+    cursor: default;
+  }
+  .onb-trust-pill[data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 9px);
+    left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    width: max-content;
+    max-width: 240px;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: rgba(15, 23, 42, 0.94);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    color: #E2E8F0;
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    text-align: center;
+    white-space: normal;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 30;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .onb-trust-pill[data-tip]::before {
+    content: '';
+    position: absolute;
+    bottom: calc(100% + 5px);
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    background: rgba(15, 23, 42, 0.94);
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    transform: translateX(-50%) translateY(4px) rotate(45deg);
+    pointer-events: none;
+    opacity: 0;
+    z-index: 29;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .onb-trust-pill[data-tip]:hover::after,
+  .onb-trust-pill[data-tip]:focus-visible::after {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .onb-trust-pill[data-tip]:hover::before,
+  .onb-trust-pill[data-tip]:focus-visible::before {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) rotate(45deg);
   }
   .onb-trust-pill svg { width: 13px; height: 13px; flex-shrink: 0; }
   .onb-trust-local {
@@ -1197,7 +1301,7 @@
     background: rgba(245, 158, 11, 0.12);
     border-color: rgba(245, 158, 11, 0.35);
     color: #FBBF24;
-    cursor: help;
+    cursor: default;
   }
 
   .onb-field {
@@ -1340,8 +1444,27 @@
     .browser-icon-badge,
     .onb-browser-opt, .browser-pill,
     .browser-glider,
-    .onb-browser-opt-check {
+    .onb-browser-opt-check,
+    .onb-trust-pill[data-tip]::before,
+    .onb-trust-pill[data-tip]::after {
       transition: none;
+    }
+    .onb-aurora {
+      animation: none;
+      opacity: 0.88;
+      transform: none;
+    }
+    .onboarding-overlay:not(.hidden) .onb-logo,
+    .onboarding-overlay:not(.hidden) .onb-title,
+    .onboarding-overlay:not(.hidden) .onb-trust-pills,
+    .onboarding-overlay:not(.hidden) .onb-field,
+    .onboarding-overlay:not(.hidden) .onb-cta,
+    .onboarding-overlay:not(.hidden) .onb-status,
+    .onboarding-overlay:not(.hidden) .onb-divider,
+    .onboarding-overlay:not(.hidden) .onb-secondary {
+      animation: none;
+      opacity: 1;
+      transform: none;
     }
   }
 
@@ -1571,7 +1694,7 @@
       </div>
       <div>
         <div class="brand-title" data-i18n="brand_title">Epic Auto-Claim</div>
-        <div class="brand-badge" id="sidebar-version">v1.0.0 • Open Source</div>
+        <div class="brand-badge" id="sidebar-version">v1.1.0 • Open Source</div>
       </div>
     </div>
 
@@ -1642,6 +1765,10 @@
               <span class="spinner"></span>
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
               <span data-i18n="btn_sign_in">Sign in to Epic Games</span>
+            </button>
+            <button class="btn hidden" id="btn-dash-switch" onclick="confirmLogout()">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              <span data-i18n="btn_logout">Switch Account / Logout</span>
             </button>
           </div>
         </div>
@@ -1934,6 +2061,7 @@
             <span class="pill pill-accent">store-site-backend-static.ak.epicgames.com</span>
             <span class="pill pill-accent">store.epicgames.com</span>
             <span class="pill pill-neutral">discord.com/api/webhooks (optional)</span>
+            <span class="pill pill-neutral">api.github.com (manual update check)</span>
           </div>
         </div>
 
@@ -2003,7 +2131,7 @@
             <div>
               <div style="font-size:19px;font-weight:700;color:var(--heading)">Epic Games Auto-Claimer</div>
               <div class="pill-list" style="margin-top:6px">
-                <span class="pill pill-accent" id="about-ver-pill">v1.0.0</span>
+                <span class="pill pill-accent" id="about-ver-pill">v1.1.0</span>
                 <span class="pill pill-success" id="about-lic-pill">MIT License</span>
                 <span class="pill pill-neutral" data-i18n="pill_local">100% Local</span>
               </div>
@@ -2042,10 +2170,39 @@
           </div>
         </div>
 
+        <div class="card">
+          <div class="card-title-row">
+            <div class="card-title">
+              <span class="card-icon-badge badge-teal" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </span>
+              <span data-i18n="about_card_feedback">Feedback &amp; Bug Reports</span>
+            </div>
+          </div>
+          <p class="card-desc" data-i18n="about_feedback_desc">
+            Found a bug or have an idea for a new feature? Open an issue on GitHub — English and Thai are both welcome.
+          </p>
+          <div class="btn-row" style="margin-top:0">
+            <button class="btn" onclick="openFeedback('bug_report.md')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <span data-i18n="btn_report_bug">Report a Bug</span>
+            </button>
+            <button class="btn" onclick="openFeedback('feature_request.md')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>
+              <span data-i18n="btn_request_feature">Request a Feature</span>
+            </button>
+          </div>
+        </div>
+
         <div class="btn-row">
           <button class="btn btn-primary" onclick="openGithub()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
             <span data-i18n="btn_open_github">Open GitHub Repository</span>
+          </button>
+          <button class="btn" id="btn-check-updates" onclick="handleCheckUpdates()">
+            <span class="spinner"></span>
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span data-i18n="btn_check_updates">Check for Updates</span>
           </button>
           <button class="btn" onclick="handleOpenSecurity()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -2056,6 +2213,7 @@
             <span data-i18n="btn_copy_version">Copy Version Info</span>
           </button>
         </div>
+        <div class="pill-list hidden" id="about-update-status" style="margin-top:12px;align-items:center"></div>
       </section>
     </main>
 
@@ -2082,6 +2240,7 @@
 
 <!-- First-Run Onboarding Gate Overlay -->
 <div class="onboarding-overlay hidden" id="onboarding-overlay" role="dialog" aria-modal="true" aria-labelledby="onb-title">
+  <div class="onb-aurora" aria-hidden="true"></div>
   <div class="onb-lang-bar">
     <div class="segmented" role="group" aria-label="Language">
       <button class="seg-btn active" id="onb-lang-en" onclick="setLanguage('en')">EN</button>
@@ -2111,19 +2270,19 @@
     </div>
     <h1 class="onb-title" id="onb-title" data-i18n="onb_title">Welcome to Epic Games Auto-Claimer</h1>
     <div class="onb-trust-pills" aria-label="Privacy highlights">
-      <span class="onb-trust-pill onb-trust-local">
+      <span class="onb-trust-pill onb-trust-local" data-i18n-tip="onb_pill_local_tip" data-tip="Runs exclusively on your PC — zero external servers.">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
         <span data-i18n="onb_pill_local">100% Local</span>
       </span>
-      <span class="onb-trust-pill onb-trust-oss">
+      <span class="onb-trust-pill onb-trust-oss" data-i18n-tip="onb_pill_oss_tip" data-tip="Inspect every line of code on GitHub (MIT License).">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
         <span data-i18n="onb_pill_oss">Open Source</span>
       </span>
-      <span class="onb-trust-pill onb-trust-zeropw">
+      <span class="onb-trust-pill onb-trust-zeropw" data-i18n-tip="onb_pill_zeropw_tip" data-tip="Sign in directly on Epic's site in an isolated browser profile.">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/><circle cx="12" cy="16" r="1"/></svg>
         <span data-i18n="onb_pill_zeropw">Zero Password</span>
       </span>
-      <span class="onb-trust-pill trust-pill-gold" data-i18n-title="onb_pill_nomrbeast_title" title="Zero token grabbers — your Discord will never spam fake MrBeast Bitcoin giveaways!">
+      <span class="onb-trust-pill trust-pill-gold" data-i18n-tip="onb_pill_nomrbeast_tip" data-tip="Zero Discord token grabbers, zero fake crypto spam!">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11.5" r="3.6"/><line x1="9.5" y1="9" x2="14.5" y2="14"/></svg>
         <span data-i18n="onb_pill_nomrbeast">No MrBeast Scam</span>
       </span>
@@ -2214,8 +2373,16 @@ const I18N = {
     btn_logout: "Switch Account / Logout",
     btn_reset: "Reset All & Uninstall",
     btn_open_github: "Open GitHub Repository",
+    btn_check_updates: "Check for Updates",
     btn_open_security: "Open SECURITY.md",
     btn_copy_version: "Copy Version Info",
+    btn_report_bug: "Report a Bug",
+    btn_request_feature: "Request a Feature",
+    update_checking: "Checking GitHub Releases...",
+    update_up_to_date: "Up to date (v{ver})",
+    update_available: "Update available: {latest}",
+    update_download: "Open Releases →",
+    update_error: "Update check failed: {err}",
     btn_save: "Save Changes",
     btn_save_first_run: "Save & Start in System Tray",
     kpi_claimed: "Claimed Games",
@@ -2282,6 +2449,8 @@ const I18N = {
     about_lbl_author: "Created by",
     about_lbl_repo: "Repository",
     about_lbl_stack: "Architecture & Privacy",
+    about_card_feedback: "Feedback & Bug Reports",
+    about_feedback_desc: "Found a bug or have an idea for a new feature? Open an issue on GitHub — English and Thai are both welcome.",
     status_ready: "Ready",
     status_checking: "Checking Epic Games Store...",
     status_logging_in: "Waiting for Epic Games sign-in in browser...",
@@ -2304,10 +2473,13 @@ const I18N = {
     onb_title: "Welcome to Epic Games Auto-Claimer",
     onb_subtitle: "100% Local • Open Source • Zero Password Storage",
     onb_pill_local: "100% Local",
+    onb_pill_local_tip: "Runs exclusively on your PC — zero external servers.",
     onb_pill_oss: "Open Source",
+    onb_pill_oss_tip: "Inspect every line of code on GitHub (MIT License).",
     onb_pill_zeropw: "Zero Password",
+    onb_pill_zeropw_tip: "Sign in directly on Epic's site in an isolated browser profile.",
     onb_pill_nomrbeast: "No MrBeast Scam",
-    onb_pill_nomrbeast_title: "Zero token grabbers — your Discord will never spam fake MrBeast Bitcoin giveaways!",
+    onb_pill_nomrbeast_tip: "Zero Discord token grabbers, zero fake crypto spam!",
     onb_browser_lbl: "Browser for Epic Games Sign-In",
     browser_auto_short: "Auto-detect",
     browser_custom_name: "Custom Browser",
@@ -2353,8 +2525,16 @@ const I18N = {
     btn_logout: "สลับบัญชี / ออกจากระบบ",
     btn_reset: "รีเซ็ตทั้งหมด & ถอนการติดตั้ง",
     btn_open_github: "เปิด GitHub Repository",
+    btn_check_updates: "ตรวจสอบอัปเดต",
     btn_open_security: "เปิด SECURITY.md",
     btn_copy_version: "คัดลอกข้อมูลเวอร์ชัน",
+    btn_report_bug: "แจ้งบั๊ก / ปัญหา",
+    btn_request_feature: "เสนอฟีเจอร์ใหม่",
+    update_checking: "กำลังตรวจสอบ GitHub Releases...",
+    update_up_to_date: "เป็นเวอร์ชันล่าสุดแล้ว (v{ver})",
+    update_available: "มีอัปเดตใหม่: {latest}",
+    update_download: "เปิดหน้าดาวน์โหลด →",
+    update_error: "ตรวจสอบอัปเดตไม่สำเร็จ: {err}",
     btn_save: "บันทึกการตั้งค่า",
     btn_save_first_run: "บันทึกและเริ่มทำงานที่ System Tray",
     kpi_claimed: "รับเกมแล้ว",
@@ -2421,6 +2601,8 @@ const I18N = {
     about_lbl_author: "พัฒนาโดย",
     about_lbl_repo: "Repository",
     about_lbl_stack: "สถาปัตยกรรม & ความเป็นส่วนตัว",
+    about_card_feedback: "แจ้งบั๊ก & เสนอฟีเจอร์ใหม่",
+    about_feedback_desc: "พบปัญหาการใช้งานหรืออยากให้เพิ่มฟีเจอร์อะไร สามารถแจ้งได้โดยตรงผ่าน GitHub Issues (พิมพ์ภาษาไทยได้เลย)",
     status_ready: "พร้อมทำงาน",
     status_checking: "กำลังตรวจสอบ Epic Games Store...",
     status_logging_in: "กำลังรอการเข้าสู่ระบบ Epic Games ในเบราว์เซอร์...",
@@ -2443,10 +2625,13 @@ const I18N = {
     onb_title: "ยินดีต้อนรับสู่ Epic Games Auto-Claimer",
     onb_subtitle: "ทำงานในเครื่อง 100% • โอเพนซอร์ส • ไม่เก็บรหัสผ่าน",
     onb_pill_local: "ทำงานในเครื่อง 100%",
+    onb_pill_local_tip: "ทำงานในเครื่องคุณ 100% ไม่มีเซิร์ฟเวอร์ภายนอก",
     onb_pill_oss: "โอเพนซอร์ส",
+    onb_pill_oss_tip: "ตรวจสอบโค้ดทุกบรรทัดได้บน GitHub (MIT License)",
     onb_pill_zeropw: "ไม่เก็บรหัสผ่าน",
+    onb_pill_zeropw_tip: "ล็อกอินตรงกับเว็บ Epic ในโปรไฟล์เบราว์เซอร์ที่แยกเฉพาะ",
     onb_pill_nomrbeast: "ปลอด MrBeast แจกเหรียญ",
-    onb_pill_nomrbeast_title: "ไม่มีตัวดัก Discord Token — บัญชีคุณจะไม่โดนแฮ็กไปส่งลิงก์ MrBeast แจกบิตคอยน์แน่นอน!",
+    onb_pill_nomrbeast_tip: "ไม่มีตัวดัก Discord Token ไม่มีสแปมแจกคริปโตปลอม!",
     onb_browser_lbl: "เบราว์เซอร์สำหรับเข้าสู่ระบบ Epic Games",
     browser_auto_short: "ตรวจอัตโนมัติ",
     browser_custom_name: "เบราว์เซอร์กำหนดเอง",
@@ -2468,7 +2653,8 @@ const state = {
   busy: false,
   history: [],
   browsers: [],
-  app: { version: '1.0.0', author: '', github_url: '', license: 'MIT License' },
+  app: { version: '1.1.0', author: '', github_url: '', license: 'MIT License' },
+  updateResult: null,
   profileDir: '',
   lastChecked: '',
   claimedCount: 0,
@@ -2551,6 +2737,10 @@ function setLanguage(lang) {
     const key = el.getAttribute('data-i18n-title');
     if (key) el.title = t(key);
   });
+  document.querySelectorAll('[data-i18n-tip]').forEach(el => {
+    const key = el.getAttribute('data-i18n-tip');
+    if (key) el.setAttribute('data-tip', t(key));
+  });
 
   document.getElementById('history-search').placeholder = t('hist_search_placeholder');
   document.getElementById('btn-save-text').textContent = state.firstRun ? t('btn_save_first_run') : t('btn_save');
@@ -2569,6 +2759,7 @@ function setLanguage(lang) {
   updateKpiUI();
   renderHistoryTable();
   if (state.freeGamesCache) renderFreeGames(state.freeGamesCache);
+  renderUpdateStatus();
 }
 
 function setMode(mode) {
@@ -2608,6 +2799,10 @@ function updateLoginUI() {
   const frBtn = document.getElementById('first-run-signin-btn');
   if (frPill) frPill.classList.toggle('hidden', !state.signedIn);
   if (frBtn) frBtn.classList.toggle('hidden', state.signedIn);
+  const dashSignIn = document.getElementById('btn-dash-signin');
+  const dashSwitch = document.getElementById('btn-dash-switch');
+  if (dashSignIn) dashSignIn.classList.toggle('hidden', state.signedIn);
+  if (dashSwitch) dashSwitch.classList.toggle('hidden', !state.signedIn);
   updateSaveButtonState();
 }
 
@@ -3008,6 +3203,15 @@ async function handleCheckNow() {
   try {
     const res = await callApi('check_now');
     if (res) {
+      if (res.logged_in === false || res.status === 'auth_expired') {
+        state.signedIn = false;
+        updateLoginUI();
+        updateSaveButtonState();
+      } else if (res.logged_in === true && !state.signedIn) {
+        state.signedIn = true;
+        updateLoginUI();
+        updateSaveButtonState();
+      }
       const level = res.level || (res.ok ? 'ok' : 'err');
       const pillKind = level === 'ok' ? 'success' : (level === 'warn' ? 'warning' : 'danger');
       setFooterStatus(res.message || t('status_ready'), pillKind);
@@ -3265,8 +3469,60 @@ function openGithub() {
   if (state.app.github_url) openExternal(state.app.github_url);
 }
 
+function openFeedback(template) {
+  const base = (state.app.github_url || 'https://github.com/xPondDuckz/epic-games-auto-claimer').replace(/\/+$/, '');
+  openExternal(`${base}/issues/new?template=${encodeURIComponent(template)}`);
+}
+
 function openExternal(url) {
   callApi('open_external_url', url).catch(() => {});
+}
+
+function renderUpdateStatus() {
+  const box = document.getElementById('about-update-status');
+  if (!box) return;
+  const res = state.updateResult;
+  if (!res) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  box.classList.remove('hidden');
+  if (res.checking) {
+    box.innerHTML = `<span class="pill pill-neutral">${escapeHtml(t('update_checking'))}</span>`;
+    return;
+  }
+  if (!res.ok) {
+    const msg = t('update_error').replace('{err}', res.error || 'Unknown error');
+    box.innerHTML = `<span class="pill pill-danger">${escapeHtml(msg)}</span>`;
+    return;
+  }
+  if (res.has_update) {
+    const label = t('update_available').replace('{latest}', res.latest || '');
+    const url = res.url || (state.app.github_url ? `${state.app.github_url}/releases` : '');
+    box.innerHTML = `<span class="pill pill-accent">${escapeHtml(label)}</span>` +
+      (url ? ` <a class="kv-link" style="font-size:12.5px;font-weight:600;margin-left:6px" onclick="openExternal('${escapeHtml(url)}')">${escapeHtml(t('update_download'))}</a>` : '');
+  } else {
+    const label = t('update_up_to_date').replace('{ver}', res.current || state.app.version);
+    box.innerHTML = `<span class="pill pill-success">${escapeHtml(label)}</span>`;
+  }
+}
+
+async function handleCheckUpdates() {
+  const btn = document.getElementById('btn-check-updates');
+  if (btn && btn.classList.contains('loading')) return;
+  if (btn) btn.classList.add('loading');
+  state.updateResult = { checking: true };
+  renderUpdateStatus();
+  try {
+    const res = await callApi('check_for_updates');
+    state.updateResult = res || { ok: false, error: 'No response' };
+  } catch (e) {
+    state.updateResult = { ok: false, error: String(e) };
+  } finally {
+    if (btn) btn.classList.remove('loading');
+    renderUpdateStatus();
+  }
 }
 
 async function handleOpenSecurity() {

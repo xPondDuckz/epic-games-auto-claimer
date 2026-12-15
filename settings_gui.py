@@ -3,6 +3,7 @@ import ctypes
 from datetime import datetime, timezone
 import os
 from pathlib import Path
+import re
 import sys
 import threading
 import time
@@ -11,10 +12,11 @@ import webbrowser
 # =============================================================================
 # App Metadata — Edit your name & GitHub URL below before publishing/building!
 # =============================================================================
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 APP_AUTHOR = "xPondDuckz"
 APP_GITHUB_URL = "https://github.com/xPondDuckz/epic-games-auto-claimer"
 APP_LICENSE = "MIT License"
+GITHUB_RELEASES_API_URL = "https://api.github.com/repos/xPondDuckz/epic-games-auto-claimer/releases/latest"
 
 SETTINGS_MUTEX_NAME = "Local\\EpicGamesAutoClaimerSettings"
 ERROR_ALREADY_EXISTS = 183
@@ -79,6 +81,51 @@ GUI_STRINGS = {
         ),
     },
 }
+
+
+def parse_semver(v):
+    """Parse a version string like 'v1.2.3' or '1.2' into a comparable (major, minor, patch) tuple."""
+    text = str(v or "").strip().lstrip("vV")
+    match = re.match(r"^(\d+)(?:\.(\d+))?(?:\.(\d+))?", text)
+    if not match:
+        return (0, 0, 0)
+    return (
+        int(match.group(1)),
+        int(match.group(2) or 0),
+        int(match.group(3) or 0),
+    )
+
+
+def check_latest_release(current_version=APP_VERSION, timeout=8):
+    """Manually query GitHub Releases API for the latest tag (opt-in only, never called on startup)."""
+    import requests
+
+    cur_clean = str(current_version or APP_VERSION).strip().lstrip("vV")
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": f"EpicAutoClaim/{cur_clean}",
+    }
+    try:
+        resp = requests.get(GITHUB_RELEASES_API_URL, headers=headers, timeout=timeout)
+        if resp.status_code != 200:
+            return {"ok": False, "error": f"GitHub API returned HTTP {resp.status_code}"}
+        payload = resp.json() if hasattr(resp, "json") else {}
+        if not isinstance(payload, dict):
+            return {"ok": False, "error": "Invalid GitHub API response"}
+        tag = str(payload.get("tag_name") or "").strip()
+        if not tag:
+            return {"ok": False, "error": "No release tag found"}
+        html_url = str(payload.get("html_url") or f"{APP_GITHUB_URL}/releases").strip()
+        has_update = parse_semver(tag) > parse_semver(cur_clean)
+        return {
+            "ok": True,
+            "current": cur_clean,
+            "latest": tag,
+            "has_update": has_update,
+            "url": html_url,
+        }
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
 
 
 def get_ui_html_path():
@@ -173,19 +220,11 @@ def validate_settings_form(
     return True, "", sched
 
 
-def has_saved_login_profile(profile_dir=None):
-    """Return True if the isolated browser profile directory exists and has session data."""
+def has_saved_login_profile(profile_dir=None, cache_path=None):
+    """Return True if the isolated browser profile directory exists with session data and verified auth."""
     import epic_claimer
 
-    pdir = profile_dir if profile_dir is not None else epic_claimer.PROFILE_DIR
-    if not pdir or not os.path.isdir(pdir):
-        return False
-    candidates = (
-        os.path.join(pdir, "Default", "Network", "Cookies"),
-        os.path.join(pdir, "Default", "Cookies"),
-        os.path.join(pdir, "Local State"),
-    )
-    return any(os.path.isfile(path) for path in candidates)
+    return epic_claimer.has_saved_login_profile(profile_dir=profile_dir, cache_path=cache_path)
 
 
 def _load_history_rows(lang="en"):
@@ -494,21 +533,24 @@ class SettingsBridge:
                 )
             )
             rows, claimed_count, last_checked = _load_history_rows(lang=lang)
+            status = "ok"
             if summary.get("auth_expired") or rc == 2:
-                msg, level, ok = t["status_check_auth"], "warn", False
+                msg, level, ok, status = t["status_check_auth"], "warn", False, "auth_expired"
             elif summary.get("error") or rc == 1:
                 msg = t["status_check_err"].format(detail=summary.get("error") or "error")
-                level, ok = "err", False
+                level, ok, status = "err", False, "error"
             elif summary.get("claimed_titles"):
                 msg = t["status_check_claimed"].format(titles=", ".join(summary["claimed_titles"]))
-                level, ok = "ok", True
+                level, ok, status = "ok", True, "claimed"
             elif summary.get("active_count", 0) == 0:
-                msg, level, ok = t["status_check_none"], "info", True
+                msg, level, ok, status = t["status_check_none"], "info", True, "none"
             else:
-                msg, level, ok = t["status_check_owned"], "ok", True
+                msg, level, ok, status = t["status_check_owned"], "ok", True, "owned"
 
             return {
                 "ok": ok,
+                "status": status,
+                "logged_in": has_saved_login_profile(),
                 "level": level,
                 "message": msg,
                 "summary": summary,
@@ -540,6 +582,7 @@ class SettingsBridge:
                 )
             )
             if logged_in:
+                epic_claimer.set_auth_verified(True, account_name)
                 suffix = f" ({account_name})" if account_name else ""
                 return {
                     "ok": True,
@@ -624,6 +667,9 @@ class SettingsBridge:
             return {"ok": True}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
+
+    def check_for_updates(self):
+        return check_latest_release(current_version=APP_VERSION)
 
     def open_security_doc(self):
         import epic_claimer

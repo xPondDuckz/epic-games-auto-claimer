@@ -79,8 +79,8 @@ def is_gui_build():
     return bool(getattr(sys, "frozen", False) and (sys.stdout is None or sys.stdin is None))
 
 
-def has_saved_login_profile(profile_dir=None):
-    """Return True if the isolated browser profile directory contains session data."""
+def has_saved_login_profile(profile_dir=None, cache_path=None):
+    """Return True if the isolated browser profile directory contains session data and auth is verified."""
     pdir = profile_dir if profile_dir is not None else PROFILE_DIR
     if not pdir or not os.path.isdir(pdir):
         return False
@@ -89,7 +89,12 @@ def has_saved_login_profile(profile_dir=None):
         os.path.join(pdir, "Default", "Cookies"),
         os.path.join(pdir, "Local State"),
     )
-    return any(os.path.isfile(path) for path in candidates)
+    if not any(os.path.isfile(path) for path in candidates):
+        return False
+    cpath = CACHE_FILE if cache_path is None else cache_path
+    cache = load_cache(cpath)
+    meta = cache.get("_meta") if isinstance(cache.get("_meta"), dict) else {}
+    return meta.get("auth_verified") is True
 
 
 def cprint(text, color=""):
@@ -430,6 +435,21 @@ def save_cache(cache, cache_path=CACHE_FILE):
     os.replace(tmp_path, cache_path)
 
 
+def set_auth_verified(verified, account_name="", cache_path=None):
+    """Persist verified Epic Games login status in cache metadata."""
+    path = CACHE_FILE if cache_path is None else cache_path
+    cache = load_cache(path)
+    meta = cache.setdefault("_meta", {})
+    meta["auth_verified"] = bool(verified)
+    if verified:
+        if account_name:
+            meta["account_name"] = account_name
+    else:
+        meta.pop("account_name", None)
+    save_cache(cache, path)
+    return cache
+
+
 def prune_screenshots(screenshot_dir=SCREENSHOT_DIR, max_keep=30):
     if max_keep <= 0 or not os.path.isdir(screenshot_dir):
         return 0
@@ -723,10 +743,14 @@ def _close_log_file_handlers():
             logger.removeHandler(handler)
 
 
-def clear_login_profile(profile_dir=PROFILE_DIR):
+def clear_login_profile(profile_dir=PROFILE_DIR, cache_path=None):
     cleanup_profile_browser(profile_dir)
     if profile_dir and os.path.exists(profile_dir):
         shutil.rmtree(profile_dir, ignore_errors=True)
+    try:
+        set_auth_verified(False, cache_path=cache_path)
+    except Exception:
+        pass
     return not (profile_dir and os.path.exists(profile_dir))
 
 
@@ -752,7 +776,8 @@ def reset_all_data(
     }
 
     profile_existed = bool(profile_dir and os.path.exists(profile_dir))
-    profile_gone = clear_login_profile(profile_dir)
+    hist_path = os.path.join(app_dir, "epic_history.json") if app_dir and os.path.isdir(app_dir) else None
+    profile_gone = clear_login_profile(profile_dir, cache_path=hist_path)
     removed["profile"] = profile_existed and profile_gone
 
     if app_dir and os.path.isdir(app_dir):
@@ -1104,6 +1129,7 @@ def run_setup_wizard(logger):
                 wait_for_login(browser_path, PROFILE_DIR, lang=lang, timeout=300, logger=logger)
             )
             if logged_in:
+                set_auth_verified(True, account_name)
                 if account_name:
                     cli_ui.print_badge("ok", t["login_ok_user"].format(user=account_name))
                 else:
@@ -1369,6 +1395,9 @@ async def run_claim_cycle(cfg, logger, notify_only=False, summary_out=None, noti
 
                 if not logged_in:
                     summary["auth_expired"] = True
+                    set_auth_verified(False)
+                    meta["auth_verified"] = False
+                    meta.pop("account_name", None)
                     logger.warning("Epic Games session expired or not logged in. Run with --setup.")
                     if (
                         cfg.get("notify_on_error", True)
@@ -1397,6 +1426,9 @@ async def run_claim_cycle(cfg, logger, notify_only=False, summary_out=None, noti
                         meta["last_auth_alert"] = now_iso
                         save_cache(cache, CACHE_FILE)
                     return 2
+
+                set_auth_verified(True)
+                meta["auth_verified"] = True
 
                 for game in to_claim:
                     result = await claim_single_game(cdp, port, game, SCREENSHOT_DIR, logger)
@@ -1516,6 +1548,7 @@ def run_logout_interactive(cfg, logger, assume_yes=False):
                 wait_for_login(browser_path, PROFILE_DIR, lang=lang, timeout=300, logger=logger)
             )
             if logged_in:
+                set_auth_verified(True, account_name)
                 if account_name:
                     cprint(t["login_ok_user"].format(user=account_name), C.GREEN + C.BOLD)
                 else:
@@ -1600,6 +1633,7 @@ def run_logout_gui(cfg, logger, assume_yes=False):
                 wait_for_login(browser_path, PROFILE_DIR, lang=lang, timeout=300, logger=logger)
             )
             if logged_in:
+                set_auth_verified(True, account_name)
                 done_msg = (
                     f"เข้าสู่ระบบสำเร็จ! ({account_name})" if (is_th and account_name)
                     else ("เข้าสู่ระบบ Epic Games สำเร็จแล้ว!" if is_th
