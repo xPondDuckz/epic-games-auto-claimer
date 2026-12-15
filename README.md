@@ -13,7 +13,7 @@
 [![CI Build](https://github.com/xPondDuckz/epic-games-auto-claimer/actions/workflows/ci.yml/badge.svg)](https://github.com/xPondDuckz/epic-games-auto-claimer/actions/workflows/ci.yml)
 [![Made in Thailand](https://img.shields.io/badge/Made%20in-Thailand%20%F0%9F%87%B9%F0%9F%87%AD-EF3340?style=for-the-badge)](https://github.com/xPondDuckz)
 
-**[⬇️ Download](https://github.com/xPondDuckz/epic-games-auto-claimer/releases/latest)** · **[⚡ Quick Start](#-quick-start-3-steps)** · **[🎛️ 2 Modes](#%EF%B8%8F-two-ways-to-use-it)** · **[🔒 Security](#-why-its-100-safe)** · **[❓ FAQ](#-faq)** · **[🇹🇭 ภาษาไทย](#-คู่มือภาษาไทย)**
+**[⬇️ Download](https://github.com/xPondDuckz/epic-games-auto-claimer/releases/latest)** · **[⚡ Quick Start](#-quick-start-3-steps)** · **[🎛️ 2 Modes](#-two-ways-to-use-it)** · **[🔒 Security](#-why-its-100-safe)** · **[❓ FAQ](#-faq)** · **[🇹🇭 ภาษาไทย](#-คู่มือภาษาไทย)**
 
 </div>
 
@@ -24,11 +24,11 @@
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/preview-welcome.png" alt="Welcome Screen" width="100%" /><br/>
+      <img src="docs/preview-welcome.png?raw=true&v=1.2.1" alt="Welcome Screen" width="100%" /><br/>
       <sub><b>First Launch</b> — Start in Safe Mode (zero login) or sign in via Edge / Chrome / Brave</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/preview-dashboard.png" alt="Live Dashboard" width="100%" /><br/>
+      <img src="docs/preview-dashboard.png?raw=true&v=1.2.1" alt="Live Dashboard" width="100%" /><br/>
       <sub><b>Dashboard</b> — Live &amp; upcoming free games, EN / ไทย switch, update changelog &amp; System Tray</sub>
     </td>
   </tr>
@@ -149,14 +149,11 @@ Get-FileHash .\EpicAutoClaim-GUI-Portable.zip -Algorithm SHA256
 
 </details>
 
-<details>
-<summary><b>❓ FAQ &amp; Troubleshooting</b></summary>
+## ❓ FAQ
 
 - **Supported browsers (for Auto-Claim)?** Microsoft Edge, Google Chrome, Brave, Vivaldi, and Opera on Windows 10/11. *(Safe Mode works with any default browser, including Firefox.)*
 - **Windows Toast not appearing?** Turn on notifications in **Windows Settings -> System -> Notifications** (the app warns you automatically if OS notifications are disabled).
 - **"Session expired"?** Epic expires cookies periodically — click **Sign in to Epic Games** on the Dashboard to refresh.
-
-</details>
 
 ---
 
