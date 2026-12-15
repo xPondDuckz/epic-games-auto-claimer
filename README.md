@@ -50,6 +50,10 @@ While auto-claimers exist, most gamers hesitate to touch them because closed-sou
 - **100% Local** — runs directly on your own PC using your own browser; no remote server ever touches your account.
 - **Zero Password Storage** — you log in directly on Epic Games' official website inside an isolated browser profile.
 
+> **⚠️ Terms of Service Notice**:
+> - **Safe Mode (`Notify & Open Claim Page` — Recommended)**: Uses only Epic's public free-games API and sends clickable Windows Toast / Discord notifications that redirect straight to the official Epic Store page so you can click **GET** manually — **100% ToS-safe, zero login, zero ban risk**.
+> - **Optional `Auto-Claim` Mode**: Automating store checkout via browser automation may violate Epic Games' Terms of Service. Use `Auto-Claim` at your own risk.
+
 ---
 
 ## ⭐ Why Use Epic Games Auto-Claimer?
@@ -102,8 +106,8 @@ python epic_claimer.py
 5. Once logged in, the app detects your session automatically and closes the login browser.
 6. Review your settings (Notifications, Schedule) and click **Save & Start in System Tray**.
 
-### 2. Zero-Login Mode (`Notify-Only`)
-On the Welcome screen, click **"Or use Notify-Only mode (No login required)"**. The app will only query Epic's public free-games API and notify you via Windows Toast and/or Discord when new free games drop.
+### 2. Safe Mode: Notify & Redirect to Claim Page (Recommended — 100% ToS-Safe)
+On the Welcome screen, click **"Safe Mode: Notify & Open Claim Page (Recommended)"**. The app checks Epic's public free-games API with **zero login** and sends a clickable **Windows Toast** (with an **Open Claim Page** button) and/or **Discord Webhook** alert that opens the exact Epic Store page in your browser so you can click **GET** yourself in 1 second.
 
 ### 3. Setting Up Discord Webhook Notifications (Optional)
 1. Open Discord -> right-click the channel where you want free-game alerts -> **Edit Channel**.
@@ -217,6 +221,10 @@ Found a bug or have an idea for a new feature? Open an issue on GitHub (English 
 - **ทำงานบนเครื่องของคุณ 100%** ไม่มีเซิร์ฟเวอร์กลาง ไม่เก็บข้อมูลใดๆ
 - **ไม่เคยขอและไม่เก็บรหัสผ่าน** คุณล็อกอินผ่านหน้าเว็บทางการของ Epic Games โดยตรง
 
+> **⚠️ คำเตือนเรื่องเงื่อนไขการใช้งาน (Terms of Service)**:
+> - **โหมดปลอดภัย (`แจ้งเตือน + เปิดหน้ากดรับเกม` — แนะนำ)**: ดึงข้อมูลจาก API สาธารณะของ Epic เท่านั้น แล้วเด้งแจ้งเตือน Windows Toast (คลิกแล้วเปิดหน้ากดรับเกมบนเว็บ Epic ให้ทันที) หรือส่งเข้า Discord เพื่อให้คุณกดรับเอง — **ถูกกฎ Epic 100%, ไม่ต้องล็อกอิน, ไม่มีโอกาสโดนแบน**
+> - **โหมดกดรับอัตโนมัติ (`Auto-Claim` — ตัวเลือกเสริม)**: การใช้สคริปต์กดรับเกมอัตโนมัติอาจขัดต่อเงื่อนไขการใช้งาน (ToS) ของ Epic Games กรุณาเลือกใช้โหมดนี้โดยรับความเสี่ยงด้วยตนเอง
+
 ---
 
 ### ⭐ ทำไมต้องใช้โปรแกรมนี้?
@@ -254,8 +262,8 @@ Found a bug or have an idea for a new feature? Open an issue on GitHub (English 
 4. เมื่อล็อกอินสำเร็จ โปรแกรมจะตรวจจับอัตโนมัติและปิดหน้าต่างเบราว์เซอร์ให้เอง
 5. ตรวจสอบการตั้งค่าแจ้งเตือน/ตารางเวลา แล้วกด **บันทึกและเริ่มทำงานที่ System Tray**
 
-#### 2. โหมดแจ้งเตือนอย่างเดียว (ไม่ต้องล็อกอิน)
-ที่หน้าต้อนรับ กดปุ่ม **"หรือใช้งานโหมดแจ้งเตือนอย่างเดียว (ไม่ต้องเข้าสู่ระบบ)"** โปรแกรมจะดึงข้อมูลเกมฟรีจาก API สาธารณะของ Epic แล้วส่งแจ้งเตือนพร้อมลิงก์ให้คุณกดรับเอง
+#### 2. โหมดปลอดภัย: แจ้งเตือน + เปิดหน้ากดรับเกม (แนะนำ — ถูกกฎ 100% ไม่ต้องล็อกอิน)
+ที่หน้าต้อนรับ กดปุ่ม **"โหมดปลอดภัย: แจ้งเตือน + เปิดหน้ากดรับเกม (แนะนำ)"** โปรแกรมจะดึงข้อมูลเกมฟรีจาก API สาธารณะของ Epic แล้วเด้ง **Windows Toast ที่คลิกเปิดหน้ากดรับเกมบนเว็บ Epic ได้ทันที** (หรือส่งเข้า Discord) ให้คุณกดรับเองใน 1 คลิก ปลอดภัยต่อบัญชี 100%
 
 #### 3. วิธีตั้งค่าแจ้งเตือนเข้า Discord (ไม่บังคับ)
 1. เปิด Discord -> คลิกขวาห้องที่ต้องการให้ส่งแจ้งเตือน -> **แก้ไขช่อง (Edit Channel)**

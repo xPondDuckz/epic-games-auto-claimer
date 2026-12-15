@@ -155,6 +155,19 @@ class TestNotifier(unittest.TestCase):
             ['Claimed: <A & B> "Special"', "It's free & <ready> \"now\"!"],
         )
 
+        # Verify clickable redirect URL + action button XML
+        url_script = notifier.build_toast_ps_script(
+            "Free on Epic",
+            "Click to claim",
+            url="https://store.epicgames.com/p/test-game?a=1&b=2",
+            action_label="Open Claim Page",
+        )
+        self.assertIn('activationType="protocol"', url_script)
+        self.assertIn('launch="https://store.epicgames.com/p/test-game?a=1&amp;b=2"', url_script)
+        self.assertIn('content="Open Claim Page"', url_script)
+        url_xml = url_script.split("@'\n", 1)[1].split("\n'@", 1)[0]
+        ET.fromstring(url_xml)
+
     def test_send_windows_toast_never_raises_on_error(self):
         with mock.patch("notifier.subprocess.run", side_effect=OSError("boom")):
             self.assertFalse(notifier.send_windows_toast("Title", "Body"))

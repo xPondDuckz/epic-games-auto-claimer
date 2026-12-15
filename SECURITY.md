@@ -62,3 +62,4 @@ schtasks /Delete /TN EpicGamesAutoClaimer /F
   Remove-Item -Recurse -Force "$env:USERPROFILE\.epic_auto_claim_profile"
   schtasks /Delete /TN EpicGamesAutoClaimer /F
   ```
+- **Terms of Service / กฎการใช้งานของ Epic Games**: โหมด **Safe Mode (แจ้งเตือน + คลิกเปิดหน้ากดรับเกม)** ใช้เฉพาะ API สาธารณะและให้ผู้ใช้กดรับเองบนเว็บทางการ จึง **ถูกกฎ 100% และไม่มีความเสี่ยงโดนแบน** ส่วนโหมด `Auto-Claim` เป็นตัวเลือกเสริมที่อาจขัดต่อเงื่อนไขการใช้งาน (ToS) ของ Epic Games กรุณาใช้โดยรับความเสี่ยงเอง

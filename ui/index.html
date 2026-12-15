@@ -1904,11 +1904,17 @@
           <div class="form-row">
             <div class="form-label-group">
               <div class="form-label" data-i18n="lbl_mode">Operation Mode</div>
-              <div class="form-hint" data-i18n="hint_mode">Automatically claim games or only notify when new freebies appear.</div>
+              <div class="form-hint" data-i18n="hint_mode">Notify &amp; open the Epic claim page (ToS-safe), or use automated claiming.</div>
             </div>
-            <div class="segmented" style="width:240px">
+            <div class="segmented" style="width:310px">
+              <button class="seg-btn" id="mode-notify" onclick="setMode('notify_only')" data-i18n="mode_notify">Notify &amp; Open (Safe)</button>
               <button class="seg-btn active" id="mode-auto" onclick="setMode('auto_claim')" data-i18n="mode_auto">Auto-Claim</button>
-              <button class="seg-btn" id="mode-notify" onclick="setMode('notify_only')" data-i18n="mode_notify">Notify-Only</button>
+            </div>
+          </div>
+
+          <div class="card-warning hidden" id="tos-warning-box" style="margin-bottom:10px">
+            <div style="color:#FBBF24;font-size:12.5px;line-height:1.5" data-i18n="tos_auto_warn">
+              ToS Notice: Automated checkout may violate Epic Games' Terms of Service. Use Auto-Claim at your own risk, or switch to Notify &amp; Open (Safe) for 100% ToS compliance.
             </div>
           </div>
 
@@ -2131,7 +2137,7 @@
             <div>
               <div style="font-size:19px;font-weight:700;color:var(--heading)">Epic Games Auto-Claimer</div>
               <div class="pill-list" style="margin-top:6px">
-                <span class="pill pill-accent" id="about-ver-pill">v1.1.2</span>
+                <span class="pill pill-accent" id="about-ver-pill">v1.2.0</span>
                 <span class="pill pill-success" id="about-lic-pill">MIT License</span>
                 <span class="pill pill-neutral" data-i18n="pill_local">100% Local</span>
               </div>
@@ -2288,10 +2294,22 @@
       </span>
     </div>
 
+    <button class="onb-secondary" id="btn-onb-notify" onclick="handleOnboardingNotifyOnly()" style="margin-top:4px;border-color:rgba(16,185,129,0.45);background:linear-gradient(135deg,rgba(16,185,129,0.16),rgba(0,120,242,0.10))">
+      <span class="onb-secondary-badge" aria-hidden="true" style="background:rgba(16,185,129,0.2);color:#34D399">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+      </span>
+      <span class="onb-secondary-text">
+        <span class="onb-secondary-title" data-i18n="onb_notify_only">Safe Mode: Notify &amp; Open Claim Page (Recommended)</span>
+        <span class="onb-secondary-sub" data-i18n="onb_notify_sub">100% ToS-safe • No login required • Click notification to claim in browser</span>
+      </span>
+    </button>
+
+    <div class="onb-divider"></div>
+
     <div class="onb-field">
       <label class="onb-field-label" for="onb-sel-browser">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-        <span data-i18n="onb_browser_lbl">Browser for Epic Games Sign-In</span>
+        <span data-i18n="onb_browser_lbl">Or Optional Auto-Claim (Browser Sign-In)</span>
       </label>
       <div class="onb-browser-picker" id="onb-browser-picker" role="radiogroup" aria-label="Browser"><div class="browser-glider" id="onb-browser-glider" aria-hidden="true"></div></div>
       <select class="select onb-sel-bound" id="onb-sel-browser" tabindex="-1" aria-hidden="true" onchange="syncBrowserSelection(this.value)"></select>
@@ -2304,19 +2322,11 @@
       <span id="btn-onb-signin-text" data-i18n="btn_sign_in">Sign in to Epic Games</span>
     </button>
 
+    <div style="margin-top:8px;font-size:11.5px;color:#FBBF24;text-align:center;line-height:1.45" data-i18n="onb_tos_note">
+      Note: Automated claiming may violate Epic Games' Terms of Service. Use Auto-Claim at your own risk.
+    </div>
+
     <div class="onb-status" id="onb-status"></div>
-
-    <div class="onb-divider"></div>
-
-    <button class="onb-secondary" id="btn-onb-notify" onclick="handleOnboardingNotifyOnly()">
-      <span class="onb-secondary-badge" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-      </span>
-      <span class="onb-secondary-text">
-        <span class="onb-secondary-title" data-i18n="onb_notify_only">Or use Notify-Only mode (No login required)</span>
-        <span class="onb-secondary-sub" data-i18n="onb_notify_sub">Get Windows Toast or Discord alerts without signing in</span>
-      </span>
-    </button>
   </div>
 </div>
 
@@ -2409,9 +2419,10 @@ const I18N = {
     first_run_sub: "Sign in to Epic Games (or choose Notify-Only), review your settings, and click Save.",
     card_general: "General & Browser",
     lbl_mode: "Operation Mode",
-    hint_mode: "Automatically claim games or only notify when new freebies appear.",
+    hint_mode: "Notify & open the Epic claim page (ToS-safe), or use automated claiming.",
     mode_auto: "Auto-Claim",
-    mode_notify: "Notify-Only",
+    mode_notify: "Notify & Open (Safe)",
+    tos_auto_warn: "ToS Notice: Automated checkout may violate Epic Games' Terms of Service. Use Auto-Claim at your own risk, or switch to Notify & Open (Safe) for 100% ToS compliance.",
     lbl_browser: "Browser Executable",
     browser_auto: "Auto-detect installed Chromium browser",
     lbl_hide_window: "Hide browser window off-screen",
@@ -2480,12 +2491,13 @@ const I18N = {
     onb_pill_zeropw_tip: "Sign in directly on Epic's site in an isolated browser profile.",
     onb_pill_nomrbeast: "No MrBeast Scam",
     onb_pill_nomrbeast_tip: "Zero Discord token grabbers, zero fake crypto spam!",
-    onb_browser_lbl: "Browser for Epic Games Sign-In",
+    onb_browser_lbl: "Or Optional Auto-Claim (Browser Sign-In)",
     browser_auto_short: "Auto-detect",
     browser_custom_name: "Custom Browser",
     onb_waiting: "Waiting for Epic Games login in browser...",
-    onb_notify_only: "Or use Notify-Only mode (No login required)",
-    onb_notify_sub: "Get Windows Toast or Discord alerts without signing in",
+    onb_notify_only: "Safe Mode: Notify & Open Claim Page (Recommended)",
+    onb_notify_sub: "100% ToS-safe • No login required • Click notification to claim in browser",
+    onb_tos_note: "Note: Automated claiming may violate Epic Games' Terms of Service. Use Auto-Claim at your own risk.",
     save_guard_hint: "Sign in to Epic Games first to enable Auto-Claim",
     save_guard_action: "Sign in",
   },
@@ -2561,9 +2573,10 @@ const I18N = {
     first_run_sub: "เข้าสู่ระบบ Epic Games (หรือเลือกโหมดแจ้งเตือนอย่างเดียว) ตรวจสอบค่าแล้วกดบันทึก",
     card_general: "ทั่วไป & เบราว์เซอร์",
     lbl_mode: "โหมดการทำงาน",
-    hint_mode: "กดรับเกมฟรีให้อัตโนมัติ หรือแจ้งเตือนอย่างเดียวเมื่อมีเกมแจกฟรีใหม่",
-    mode_auto: "รับอัตโนมัติ",
-    mode_notify: "แจ้งเตือนเท่านั้น",
+    hint_mode: "แจ้งเตือนพร้อมกดเปิดหน้ากดรับเกมเอง (ถูกกฎ 100%) หรือกดรับให้อัตโนมัติ",
+    mode_auto: "กดรับอัตโนมัติ",
+    mode_notify: "แจ้งเตือน + เปิดหน้ากดรับ (ปลอดภัย)",
+    tos_auto_warn: "คำเตือนเรื่องกฎ (ToS): การกดรับเกมอัตโนมัติอาจขัดต่อเงื่อนไขการใช้งานของ Epic Games (ใช้โดยรับความเสี่ยงเอง) แนะนำโหมดแจ้งเตือน + เปิดหน้ากดรับ เพื่อความปลอดภัย 100%",
     lbl_browser: "ไฟล์เบราว์เซอร์",
     browser_auto: "ตรวจหาเบราว์เซอร์ Chromium อัตโนมัติ",
     lbl_hide_window: "ซ่อนหน้าต่างเบราว์เซอร์นอกจอ",
@@ -2632,12 +2645,13 @@ const I18N = {
     onb_pill_zeropw_tip: "ล็อกอินตรงกับเว็บ Epic ในโปรไฟล์เบราว์เซอร์ที่แยกเฉพาะ",
     onb_pill_nomrbeast: "ปลอด MrBeast แจกเหรียญ",
     onb_pill_nomrbeast_tip: "ไม่มีตัวดัก Discord Token ไม่มีสแปมแจกคริปโตปลอม!",
-    onb_browser_lbl: "เบราว์เซอร์สำหรับเข้าสู่ระบบ Epic Games",
+    onb_browser_lbl: "หรือเลือกโหมดกดรับอัตโนมัติ (ต้องเข้าสู่ระบบผ่านเบราว์เซอร์)",
     browser_auto_short: "ตรวจอัตโนมัติ",
     browser_custom_name: "เบราว์เซอร์กำหนดเอง",
     onb_waiting: "กำลังรอการเข้าสู่ระบบ Epic Games ในเบราว์เซอร์...",
-    onb_notify_only: "หรือใช้โหมดแจ้งเตือนอย่างเดียว (ไม่ต้องล็อกอิน)",
-    onb_notify_sub: "รับการแจ้งเตือนผ่าน Windows Toast หรือ Discord โดยไม่ต้องล็อกอิน",
+    onb_notify_only: "โหมดปลอดภัย: แจ้งเตือน + เปิดหน้ากดรับเกม (แนะนำ)",
+    onb_notify_sub: "ถูกกฎ Epic 100% • ไม่ต้องล็อกอิน • คลิกแจ้งเตือนเพื่อเปิดหน้ากดรับทันที",
+    onb_tos_note: "หมายเหตุ: การกดรับเกมอัตโนมัติอาจขัดต่อเงื่อนไข (ToS) ของ Epic Games กรุณาใช้โหมด Auto-Claim โดยรับความเสี่ยงเอง",
     save_guard_hint: "กรุณาเข้าสู่ระบบ Epic Games ก่อนบันทึกโหมดรับอัตโนมัติ",
     save_guard_action: "เข้าสู่ระบบ",
   }
@@ -2766,6 +2780,8 @@ function setMode(mode) {
   state.mode = mode === 'notify_only' ? 'notify_only' : 'auto_claim';
   document.getElementById('mode-auto').classList.toggle('active', state.mode === 'auto_claim');
   document.getElementById('mode-notify').classList.toggle('active', state.mode === 'notify_only');
+  const tosWarn = document.getElementById('tos-warning-box');
+  if (tosWarn) tosWarn.classList.toggle('hidden', state.mode !== 'auto_claim');
   updateSaveButtonState();
 }
 

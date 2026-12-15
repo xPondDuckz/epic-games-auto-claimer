@@ -242,21 +242,34 @@ def _xml_escape_text(text):
     return xml_escape(clean, {'"': "&quot;", "'": "&apos;"})
 
 
-def build_toast_ps_script(title, message):
+def build_toast_ps_script(title, message, url=None, action_label=None):
     safe_title = _xml_escape_text(title)
     safe_message = _xml_escape_text(message)
+    clean_url = (url or "").strip() if isinstance(url, str) else ""
+    has_url = clean_url.startswith("https://")
+    safe_url = _xml_escape_text(clean_url) if has_url else ""
+    toast_open = f'<toast activationType="protocol" launch="{safe_url}">' if has_url else "<toast>"
+    actions_xml = ""
+    if has_url:
+        btn_text = _xml_escape_text(action_label or "Open Claim Page")
+        actions_xml = (
+            "  <actions>\n"
+            f'    <action content="{btn_text}" arguments="{safe_url}" activationType="protocol" />\n'
+            "  </actions>\n"
+        )
     return (
         "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null\n"
         "[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null\n"
         "$xml = New-Object Windows.Data.Xml.Dom.XmlDocument\n"
         "$xml.LoadXml(@'\n"
-        "<toast>\n"
+        f"{toast_open}\n"
         "  <visual>\n"
         "    <binding template=\"ToastGeneric\">\n"
         f"      <text>{safe_title}</text>\n"
         f"      <text>{safe_message}</text>\n"
         "    </binding>\n"
         "  </visual>\n"
+        f"{actions_xml}"
         "</toast>\n"
         "'@)\n"
         "$toast = [Windows.UI.Notifications.ToastNotification]::new($xml)\n"
@@ -265,11 +278,11 @@ def build_toast_ps_script(title, message):
     )
 
 
-def send_windows_toast(title, message, timeout=8):
+def send_windows_toast(title, message, timeout=8, url=None, action_label=None):
     if os.name != "nt":
         return False
     try:
-        script = build_toast_ps_script(title, message)
+        script = build_toast_ps_script(title, message, url=url, action_label=action_label)
         encoded = base64.b64encode(script.encode("utf-16le")).decode("ascii")
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         res = subprocess.run(

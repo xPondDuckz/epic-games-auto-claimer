@@ -1342,13 +1342,22 @@ async def run_claim_cycle(cfg, logger, notify_only=False, summary_out=None, noti
             logger.info("New freebies Discord alert (%d game(s)): ok=%s (%s)", len(new_games), ok, detail)
         if notify_only and win_notify:
             titles = ", ".join(g["title"] for g in new_games)
+            claim_url = (
+                (new_games[0].get("url") or "https://store.epicgames.com/free-games")
+                if len(new_games) == 1
+                else "https://store.epicgames.com/free-games"
+            )
             toast_title = f"เกมฟรีใหม่บน Epic: {titles}" if lang == "th" else f"Free on Epic: {titles}"
             toast_msg = (
-                "เปิด Epic Games Store เพื่อกดรับเกมฟรีได้เลย"
+                "คลิกเพื่อเปิดหน้ากดรับเกมบน Epic Games Store ได้เลย"
                 if lang == "th"
-                else "Open Epic Games Store to claim your free game(s)."
+                else "Click to open the Epic Games Store claim page."
             )
-            ok = desktop_notify(toast_title, toast_msg)
+            if notify_fn is None:
+                action_label = "เปิดหน้ากดรับเกม" if lang == "th" else "Open Claim Page"
+                ok = send_windows_toast(toast_title, toast_msg, url=claim_url, action_label=action_label)
+            else:
+                ok = desktop_notify(toast_title, toast_msg)
             logger.info("New freebies Windows toast (%d game(s)): ok=%s", len(new_games), ok)
     for game in new_games:
         cache[game["id"]]["notified_at"] = now_iso
