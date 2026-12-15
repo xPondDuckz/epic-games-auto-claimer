@@ -12,7 +12,7 @@ import webbrowser
 # =============================================================================
 # App Metadata — Edit your name & GitHub URL below before publishing/building!
 # =============================================================================
-APP_VERSION = "1.1.1"
+APP_VERSION = "1.1.2"
 APP_AUTHOR = "xPondDuckz"
 APP_GITHUB_URL = "https://github.com/xPondDuckz/epic-games-auto-claimer"
 APP_LICENSE = "MIT License"

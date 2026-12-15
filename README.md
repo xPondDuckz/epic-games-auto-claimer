@@ -87,8 +87,7 @@ Every official `.exe` on [GitHub Releases](https://github.com/xPondDuckz/epic-ga
 
 | Version | Best For | Experience |
 | :--- | :--- | :--- |
-| **`EpicAutoClaim-ZeroBinary-Portable.zip`** *(🛡️ 0/65 VirusTotal — Recommended)* | Maximum trust without installing Python | Bundles official **Python Software Foundation–signed `pythonw.exe`** + readable `.py` source + `Start-EpicAutoClaim.cmd` — **zero custom `.exe`**, **0/65 VirusTotal**, identical Dark-Mode GUI & System Tray! |
-| **`EpicAutoClaim-GUI-Portable.zip`** *(⚡ Fast `.exe`)* | Everyday Windows 10/11 users | Extract & run `EpicAutoClaim-GUI.exe` — unpacked `--onedir` build launches **~2× faster**, pure **Dark-Mode WebView2 GUI** + **System Tray**. |
+| **`EpicAutoClaim-GUI-Portable.zip`** *(⭐ Recommended)* | Everyday Windows 10/11 users (fastest launch, lowest AV false positives) | Extract & run `EpicAutoClaim-GUI.exe` — unpacked `--onedir` build launches **~2× faster**, minimizes VirusTotal false positives, pure **Dark-Mode WebView2 GUI** + **System Tray**. |
 | **`EpicAutoClaim-GUI.exe`** *(Single-File)* | Single-file convenience | Portable single-file `.exe` with the same Dark-Mode GUI & System Tray — zero black CMD windows ever. |
 | **Python Source (`python epic_claimer.py`)** *(Most Transparent)* | Maximum security & auditability | Run directly from readable `.py` files — **zero `.exe`**, zero AV false positives, only 3 dependencies (`requests`, `websockets`, `pywebview`). |
 | **`EpicAutoClaim-CLI.exe`** | Power users & scripting | Modern **24-bit TrueColor CMD** interface, single-keypress menus, and full CLI flags (`--claim`, `--status`, `--history`, `--reset`). |
@@ -176,10 +175,9 @@ Found a bug or want to suggest a new feature? Open an issue directly on GitHub (
 - **ตรวจสอบได้ด้วย VirusTotal + GitHub Actions**: ไฟล์ `.exe` ในหน้า [Releases](https://github.com/xPondDuckz/epic-games-auto-claimer/releases) ถูก build อัตโนมัติจากโค้ดบน GitHub โดยตรง (ปิด UPX แล้ว) พร้อมไฟล์ `SHA256SUMS.txt` — *หมายเหตุ: ไฟล์ `.exe` ที่แพ็กด้วย PyInstaller โดยไม่ได้เซ็น Code Signing Certificate อาจขึ้น False Positive 1–3 ตัวในแอนติไวรัสค่ายรอง (ขณะที่ Windows Defender, BitDefender, Avast, Kaspersky, ESET ผ่านสะอาด 100%) หากต้องการความสบายใจ 100% แนะนำให้รันจากโค้ด Python ตรงๆ (`python epic_claimer.py`) ได้เลย*
 
 ### 📥 เลือกรุ่นที่เหมาะกับคุณ
-1. **`EpicAutoClaim-ZeroBinary-Portable.zip` (🛡️ แนะนำที่สุด — VirusTotal 0/65 สะอาด 100%)**: แตกไฟล์แล้วดับเบิลคลิก `Start-EpicAutoClaim.cmd` ได้เลย (ไม่ต้องลง Python) — ข้างในใช้ `pythonw.exe` ที่เซ็น Digital Signature โดย **Python Software Foundation ของแท้** + โค้ด `.py` เปิดอ่านได้ทุกบรรทัด ไม่มีไฟล์ `.exe` ที่คอมไพล์เองเลย หน้าตา GUI + System Tray เหมือนรุ่น `.exe` 100%
-2. **`EpicAutoClaim-GUI-Portable.zip` (⚡ รุ่น `.exe` แตกโฟลเดอร์)**: แตกไฟล์แล้วเปิด `EpicAutoClaim-GUI.exe` ได้เลย — โครงสร้าง `--onedir` เปิดเร็ว ไร้หน้าต่างดำ CMD
-3. **`EpicAutoClaim-GUI.exe` (ไฟล์เดียวพกพา)**: ตัวโปรแกรม GUI แบบไฟล์เดียวจบ
-4. **`EpicAutoClaim-CLI.exe` (สายเทค / สคริปต์)**: หน้าต่าง CMD สีสัน TrueColor สวยงาม กดปุ่มเดียวไม่ต้องกด Enter และรองรับคำสั่ง CLI ครบทุกตัว
+1. **`EpicAutoClaim-GUI-Portable.zip` (⭐ แนะนำที่สุดสำหรับผู้ใช้ทั่วไป)**: แตกไฟล์แล้วเปิด `EpicAutoClaim-GUI.exe` ได้เลย — โครงสร้าง `--onedir` **เปิดโปรแกรมเร็วกว่า 2 เท่า** และ**ลดโอกาสแจ้งเตือน False Positive บน VirusTotal/แอนติไวรัสได้ดีที่สุด** ไร้หน้าต่างดำ CMD พร้อมหน้าต้อนรับเลือกล็อกอิน Edge/Chrome/Brave, Dashboard โชว์ปกเกมฟรีสดๆ, สลับภาษา `EN | ไทย` และปุ่มตรวจสอบอัปเดตในหน้า About
+2. **`EpicAutoClaim-GUI.exe` (ไฟล์เดียวพกพา)**: ตัวโปรแกรม GUI แบบไฟล์เดียวจบ ใช้งานเหมือนรุ่น Portable ทุกประการ
+3. **`EpicAutoClaim-CLI.exe` (สายเทค / สคริปต์)**: หน้าต่าง CMD สีสัน TrueColor สวยงาม กดปุ่มเดียวไม่ต้องกด Enter และรองรับคำสั่ง CLI ครบทุกตัว
 
 ### 🧹 วิธีถอนการติดตั้ง / ลบข้อมูลล็อกอิน
 คลิกขวาไอคอนตัว **E** ใน System Tray -> **รีเซ็ตทั้งหมดและถอนการติดตั้ง**  
