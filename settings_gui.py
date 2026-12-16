@@ -49,6 +49,7 @@ GUI_STRINGS = {
         "status_login_ok": "Signed in successfully{user}!",
         "status_login_fail": "Sign-in cancelled or timed out.",
         "status_login_cancelled": "Sign-in cancelled.",
+        "status_busy": "Another run is using the browser. Wait for it to finish, then retry.",
         "no_browser_found": "No supported Chromium browser found.",
         "security_summary": (
             "• Zero Password Storage: Logins stay exclusively inside your local isolated browser profile.\n"
@@ -78,6 +79,7 @@ GUI_STRINGS = {
         "status_login_ok": "เข้าสู่ระบบสำเร็จ{user}!",
         "status_login_fail": "ยกเลิกการเข้าสู่ระบบหรือหมดเวลา",
         "status_login_cancelled": "ยกเลิกการเข้าสู่ระบบแล้ว",
+        "status_busy": "มีการทำงานอื่นกำลังใช้เบราว์เซอร์อยู่ กรุณารอให้เสร็จแล้วลองใหม่",
         "no_browser_found": "ไม่พบเบราว์เซอร์ Chromium ที่รองรับในเครื่อง",
         "security_summary": (
             "• ไม่เก็บรหัสผ่าน: ข้อมูลการเข้าสู่ระบบอยู่เฉพาะในโฟลเดอร์โปรไฟล์เบราว์เซอร์แยกอิสระบนเครื่องของคุณ\n"
@@ -588,7 +590,9 @@ class SettingsBridge:
             )
             rows, claimed_count, last_checked = _load_history_rows(lang=lang)
             status = "ok"
-            if summary.get("auth_expired") or rc == 2:
+            if summary.get("busy") or rc == 3:
+                msg, level, ok, status = t["status_busy"], "warn", False, "busy"
+            elif summary.get("auth_expired") or rc == 2:
                 msg, level, ok, status = t["status_check_auth"], "warn", False, "auth_expired"
             elif summary.get("error") or rc == 1:
                 msg = t["status_check_err"].format(detail=summary.get("error") or "error")
@@ -641,17 +645,25 @@ class SettingsBridge:
             resolved = (browser_path or "").strip() or epic_claimer.find_browser(cfg.get("browser_path", ""))
             if not resolved:
                 return {"ok": False, "account_name": "", "message": t["no_browser_found"]}
-            logger = epic_claimer.setup_logging()
-            logged_in, account_name = asyncio.run(
-                epic_claimer.wait_for_login(
-                    resolved,
-                    epic_claimer.PROFILE_DIR,
-                    lang=lang,
-                    timeout=300,
-                    logger=logger,
-                    cancel_event=self._login_cancel_event,
+            from browser_cdp import acquire_browser_lock, release_browser_lock
+
+            lock_token = acquire_browser_lock(timeout=0)
+            if lock_token is None:
+                return {"ok": False, "account_name": "", "message": t["status_busy"]}
+            try:
+                logger = epic_claimer.setup_logging()
+                logged_in, account_name = asyncio.run(
+                    epic_claimer.wait_for_login(
+                        resolved,
+                        epic_claimer.PROFILE_DIR,
+                        lang=lang,
+                        timeout=300,
+                        logger=logger,
+                        cancel_event=self._login_cancel_event,
+                    )
                 )
-            )
+            finally:
+                release_browser_lock(lock_token)
             if logged_in:
                 epic_claimer.set_auth_verified(True, account_name)
                 suffix = f" ({account_name})" if account_name else ""
@@ -671,7 +683,10 @@ class SettingsBridge:
     def logout_account(self):
         import epic_claimer
 
-        epic_claimer.clear_login_profile(epic_claimer.PROFILE_DIR)
+        if not epic_claimer.clear_login_profile(epic_claimer.PROFILE_DIR):
+            cfg = epic_claimer.load_config(epic_claimer.CONFIG_FILE)
+            lang = "th" if cfg.get("language") == "th" else "en"
+            return {"ok": False, "message": GUI_STRINGS[lang]["status_busy"]}
         return {"ok": True}
 
     def reset_all(self):

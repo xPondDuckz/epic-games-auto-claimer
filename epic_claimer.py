@@ -28,6 +28,7 @@ _ORIG_INPUT = builtins.input
 
 from browser_cdp import (
     CDPClient,
+    acquire_browser_lock,
     claim_single_game,
     cleanup_profile_browser,
     find_browser,
@@ -36,6 +37,7 @@ from browser_cdp import (
     has_epic_auth_cookies,
     launch_browser,
     list_installed_browsers,
+    release_browser_lock,
     wait_for_login,
 )
 from epic_api import fetch_free_games, format_local_date, parse_iso_utc
@@ -247,6 +249,7 @@ STRINGS = {
         "logout_cancelled": "[i] Logout cancelled.",
         "logout_ok": "[+] Login session cleared! Isolated browser profile removed.",
         "logout_partial": "[!] Could not remove all profile files (close open browser windows and retry).",
+        "busy_other": "[!] Another EpicAutoClaim run is using the browser. Wait for it to finish and retry.",
         "logout_relogin": "Sign in to a new Epic Games account right now? (Y/n): ",
         "reset_warning": (
             "\n[!] WARNING: Factory Reset will permanently delete:\n"
@@ -347,6 +350,7 @@ STRINGS = {
         "logout_cancelled": "[i] ยกเลิกการออกจากระบบ",
         "logout_ok": "[+] ล้างเซสชันล็อกอินเรียบร้อยแล้ว! ลบโปรไฟล์เบราว์เซอร์แยกแล้ว",
         "logout_partial": "[!] ลบไฟล์โปรไฟล์ได้ไม่ครบ (กรุณาปิดหน้าต่างเบราว์เซอร์ที่เปิดอยู่แล้วลองใหม่)",
+        "busy_other": "[!] มีการทำงานอื่นกำลังใช้เบราว์เซอร์อยู่ กรุณารอให้เสร็จแล้วลองใหม่",
         "logout_relogin": "ต้องการเข้าสู่ระบบบัญชี Epic Games ใหม่ตอนนี้เลยหรือไม่? (Y/n): ",
         "reset_warning": (
             "\n[!] คำเตือน: การรีเซ็ตทั้งหมดจะลบข้อมูลต่อไปนี้อย่างถาวร:\n"
@@ -750,15 +754,24 @@ def _close_log_file_handlers():
             logger.removeHandler(handler)
 
 
-def clear_login_profile(profile_dir=PROFILE_DIR, cache_path=None):
-    cleanup_profile_browser(profile_dir)
-    if profile_dir and os.path.exists(profile_dir):
-        shutil.rmtree(profile_dir, ignore_errors=True)
+def clear_login_profile(profile_dir=PROFILE_DIR, cache_path=None, _locked=False):
+    token = None
+    if not _locked:
+        token = acquire_browser_lock(timeout=2)
+        if token is None:
+            return False
     try:
-        set_auth_verified(False, cache_path=cache_path)
-    except Exception:
-        pass
-    return not (profile_dir and os.path.exists(profile_dir))
+        cleanup_profile_browser(profile_dir)
+        if profile_dir and os.path.exists(profile_dir):
+            shutil.rmtree(profile_dir, ignore_errors=True)
+        try:
+            set_auth_verified(False, cache_path=cache_path)
+        except Exception:
+            pass
+        return not (profile_dir and os.path.exists(profile_dir))
+    finally:
+        if not _locked:
+            release_browser_lock(token)
 
 
 def reset_all_data(
@@ -769,61 +782,66 @@ def reset_all_data(
     programs_dir=None,
     lang="en",
 ):
-    _close_log_file_handlers()
-    if remove_shortcuts is None:
-        remove_shortcuts = remove_task
-    removed = {
-        "config": False,
-        "history": False,
-        "screenshots": False,
-        "logs": [],
-        "profile": False,
-        "task_removed": False,
-        "shortcuts_removed": False,
-    }
+    token = acquire_browser_lock(timeout=5)
+    try:
+        _close_log_file_handlers()
+        if remove_shortcuts is None:
+            remove_shortcuts = remove_task
+        removed = {
+            "config": False,
+            "history": False,
+            "screenshots": False,
+            "logs": [],
+            "profile": False,
+            "task_removed": False,
+            "shortcuts_removed": False,
+        }
 
-    profile_existed = bool(profile_dir and os.path.exists(profile_dir))
-    hist_path = os.path.join(app_dir, "epic_history.json") if app_dir and os.path.isdir(app_dir) else None
-    profile_gone = clear_login_profile(profile_dir, cache_path=hist_path)
-    removed["profile"] = profile_existed and profile_gone
+        profile_existed = bool(profile_dir and os.path.exists(profile_dir))
+        hist_path = os.path.join(app_dir, "epic_history.json") if app_dir and os.path.isdir(app_dir) else None
+        profile_gone = clear_login_profile(profile_dir, cache_path=hist_path, _locked=True)
+        removed["profile"] = profile_existed and profile_gone
 
-    if app_dir and os.path.isdir(app_dir):
-        for key, filename in (("config", "config.json"), ("history", "epic_history.json")):
-            path = os.path.join(app_dir, filename)
-            if os.path.exists(path):
-                try:
-                    os.remove(path)
-                    removed[key] = True
-                except OSError:
-                    pass
-            tmp_path = f"{path}.tmp"
-            if os.path.exists(tmp_path):
-                try:
-                    os.remove(tmp_path)
-                except OSError:
-                    pass
-
-        ss_dir = os.path.join(app_dir, "screenshots")
-        if os.path.exists(ss_dir):
-            shutil.rmtree(ss_dir, ignore_errors=True)
-            removed["screenshots"] = not os.path.exists(ss_dir)
-
-        for name in os.listdir(app_dir):
-            if name.startswith("epic_claimer.log"):
-                log_p = os.path.join(app_dir, name)
-                if os.path.isfile(log_p):
+        if app_dir and os.path.isdir(app_dir):
+            for key, filename in (("config", "config.json"), ("history", "epic_history.json")):
+                path = os.path.join(app_dir, filename)
+                if os.path.exists(path):
                     try:
-                        os.remove(log_p)
-                        removed["logs"].append(name)
+                        os.remove(path)
+                        removed[key] = True
+                    except OSError:
+                        pass
+                tmp_path = f"{path}.tmp"
+                if os.path.exists(tmp_path):
+                    try:
+                        os.remove(tmp_path)
                     except OSError:
                         pass
 
-    if remove_task:
-        removed["task_removed"] = bool(remove_schedule(lang=lang))
-    if remove_shortcuts:
-        removed["shortcuts_removed"] = bool(remove_start_menu_shortcuts(programs_dir=programs_dir))
+            ss_dir = os.path.join(app_dir, "screenshots")
+            if os.path.exists(ss_dir):
+                shutil.rmtree(ss_dir, ignore_errors=True)
+                removed["screenshots"] = not os.path.exists(ss_dir)
 
-    return removed
+            for name in os.listdir(app_dir):
+                if name.startswith("epic_claimer.log"):
+                    log_p = os.path.join(app_dir, name)
+                    if os.path.isfile(log_p):
+                        try:
+                            os.remove(log_p)
+                            removed["logs"].append(name)
+                        except OSError:
+                            pass
+
+        if remove_task:
+            removed["task_removed"] = bool(remove_schedule(lang=lang))
+        if remove_shortcuts:
+            removed["shortcuts_removed"] = bool(remove_start_menu_shortcuts(programs_dir=programs_dir))
+
+        return removed
+    finally:
+        if token is not None:
+            release_browser_lock(token)
 
 
 def run_test_notifications(cfg, lang=None):
@@ -1313,6 +1331,7 @@ async def run_claim_cycle(cfg, logger, notify_only=False, summary_out=None, noti
     summary.setdefault("failed_titles", [])
     summary.setdefault("new_titles", [])
     summary.setdefault("auth_expired", False)
+    summary.setdefault("busy", False)
     summary.setdefault("error", "")
 
     now_iso = datetime.now(timezone.utc).isoformat()
@@ -1396,15 +1415,22 @@ async def run_claim_cycle(cfg, logger, notify_only=False, summary_out=None, noti
         summary["error"] = "no_browser"
         return 1
 
+    lock_token = acquire_browser_lock(timeout=0)
+    if lock_token is None:
+        logger.warning("Another EpicAutoClaim run is using the browser profile; skipping this check.")
+        summary["busy"] = True
+        return 3
+
     logger.info("Claiming %d game(s): %s", len(to_claim), [g["title"] for g in to_claim])
-    port = get_free_port()
-    proc = launch_browser(
-        browser_path,
-        PROFILE_DIR,
-        port,
-        hide_window=bool(cfg.get("hide_window", True)),
-    )
+    proc = None
     try:
+        port = get_free_port()
+        proc = launch_browser(
+            browser_path,
+            PROFILE_DIR,
+            port,
+            hide_window=bool(cfg.get("hide_window", True)),
+        )
         target = get_page_target(port, timeout=15)
         if not target:
             logger.error("Could not connect to browser CDP debugger on port %d.", port)
@@ -1540,17 +1566,21 @@ async def run_claim_cycle(cfg, logger, notify_only=False, summary_out=None, noti
                 except Exception:
                     pass
     finally:
-        try:
-            proc.wait(timeout=3)
-        except Exception:
+        if proc is not None:
             try:
-                proc.terminate()
                 proc.wait(timeout=3)
             except Exception:
-                pass
+                try:
+                    proc.terminate()
+                    proc.wait(timeout=3)
+                except Exception:
+                    pass
         cleanup_profile_browser(PROFILE_DIR)
-        if cfg.get("capture_screenshots", True):
-            prune_screenshots(SCREENSHOT_DIR, max_keep=int(cfg.get("max_screenshots", 30)))
+        try:
+            if cfg.get("capture_screenshots", True):
+                prune_screenshots(SCREENSHOT_DIR, max_keep=int(cfg.get("max_screenshots", 30)))
+        finally:
+            release_browser_lock(lock_token)
 
     return 0
 

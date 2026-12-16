@@ -683,6 +683,56 @@ class TestClaimerUtilities(unittest.TestCase):
             mock_clean.assert_called_once_with(epic_claimer.PROFILE_DIR)
             self.assertEqual(summary["already_owned_titles"], ["Cleanup Test Game"])
 
+    def test_browser_lock_blocks_second_owner_and_releases(self):
+        token = browser_cdp.acquire_browser_lock(timeout=0)
+        self.assertIsNotNone(token)
+        try:
+            self.assertIsNone(browser_cdp.acquire_browser_lock(timeout=0))
+        finally:
+            browser_cdp.release_browser_lock(token)
+
+        again = browser_cdp.acquire_browser_lock(timeout=0)
+        self.assertIsNotNone(again)
+        browser_cdp.release_browser_lock(again)
+
+    def test_run_claim_cycle_skips_when_browser_profile_busy(self):
+        logger = logging.getLogger("test_busy")
+        logger.addHandler(logging.NullHandler())
+        games = [{"id": "g-busy", "title": "Busy Game", "end": ""}]
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg = dict(epic_claimer.DEFAULT_CONFIG, windows_notifications=False)
+            summary = {}
+            with mock.patch.object(epic_claimer, "CACHE_FILE", os.path.join(tmpdir, "cache.json")), \
+                 mock.patch.object(epic_claimer, "fetch_free_games", return_value=(games, [])), \
+                 mock.patch.object(epic_claimer, "find_browser", return_value="C:\\fake\\msedge.exe"), \
+                 mock.patch.object(epic_claimer, "acquire_browser_lock", return_value=None), \
+                 mock.patch.object(epic_claimer, "launch_browser") as mock_launch:
+                rc = asyncio.run(epic_claimer.run_claim_cycle(cfg, logger, summary_out=summary))
+
+        self.assertEqual(rc, 3)
+        self.assertTrue(summary["busy"])
+        mock_launch.assert_not_called()
+
+    def test_clear_login_profile_reports_busy_and_keeps_profile(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            profile = os.path.join(tmpdir, "profile")
+            os.makedirs(profile, exist_ok=True)
+            with open(os.path.join(profile, "Local State"), "w", encoding="utf-8") as fh:
+                fh.write("{}")
+            cache_path = os.path.join(tmpdir, "cache.json")
+
+            token = browser_cdp.acquire_browser_lock(timeout=0)
+            self.assertIsNotNone(token)
+            try:
+                self.assertFalse(epic_claimer.clear_login_profile(profile, cache_path=cache_path))
+                self.assertTrue(os.path.isdir(profile))
+            finally:
+                browser_cdp.release_browser_lock(token)
+
+            self.assertTrue(epic_claimer.clear_login_profile(profile, cache_path=cache_path))
+            self.assertFalse(os.path.exists(profile))
+
     def test_settings_gui_import_and_validation(self):
         import settings_gui
 

@@ -1,10 +1,12 @@
 import asyncio
 import base64
+import ctypes
 import json
 import os
 import re
 import socket
 import subprocess
+import threading
 import time
 from urllib.parse import urlparse
 
@@ -261,6 +263,96 @@ def get_free_port():
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         sock.bind(("127.0.0.1", 0))
         return sock.getsockname()[1]
+
+
+RUN_LOCK_NAME = "Local\\EpicGamesAutoClaimerBrowser"
+ERROR_ALREADY_EXISTS = 183
+_WAIT_OBJECT_0 = 0
+_WAIT_ABANDONED = 0x80
+_fallback_lock = threading.Lock()
+_held_condition = threading.Condition()
+_held_locally = False
+_kernel32 = None
+
+
+def _get_kernel32():
+    global _kernel32
+    if _kernel32 is None:
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.CreateMutexW.restype = ctypes.c_void_p
+        kernel32.CreateMutexW.argtypes = (ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p)
+        kernel32.WaitForSingleObject.restype = ctypes.c_uint32
+        kernel32.WaitForSingleObject.argtypes = (ctypes.c_void_p, ctypes.c_uint32)
+        kernel32.ReleaseMutex.argtypes = (ctypes.c_void_p,)
+        kernel32.CloseHandle.argtypes = (ctypes.c_void_p,)
+        _kernel32 = kernel32
+    return _kernel32
+
+
+def acquire_browser_lock(timeout=0.0):
+    """Guard the shared browser profile across processes and threads.
+
+    Returns an opaque token when acquired, None when another run holds it.
+    A local flag gives non-reentrant semantics inside one process; the named
+    mutex covers other processes and is released by the OS if we crash.
+    """
+    global _held_locally
+    deadline = time.monotonic() + max(0.0, timeout)
+    with _held_condition:
+        while _held_locally:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return None
+            _held_condition.wait(remaining)
+        _held_locally = True
+
+    token = False  # False = could not create the OS lock; run anyway
+    try:
+        if os.name == "nt":
+            kernel32 = _get_kernel32()
+            handle = kernel32.CreateMutexW(None, True, RUN_LOCK_NAME)
+            if handle:
+                if ctypes.get_last_error() != ERROR_ALREADY_EXISTS:
+                    token = handle
+                else:
+                    remaining_ms = max(0, int((deadline - time.monotonic()) * 1000))
+                    if kernel32.WaitForSingleObject(handle, remaining_ms) in (_WAIT_OBJECT_0, _WAIT_ABANDONED):
+                        token = handle
+                    else:
+                        kernel32.CloseHandle(handle)
+                        token = None
+        else:
+            token = True if _fallback_lock.acquire(blocking=False) else None
+    except Exception:
+        token = False
+
+    if token is None:
+        with _held_condition:
+            _held_locally = False
+            _held_condition.notify()
+    return token
+
+
+def release_browser_lock(token):
+    global _held_locally
+    if token is None:
+        return
+    try:
+        if token is True:
+            try:
+                _fallback_lock.release()
+            except RuntimeError:
+                pass
+        elif token:
+            kernel32 = _get_kernel32()
+            kernel32.ReleaseMutex(token)
+            kernel32.CloseHandle(token)
+    except Exception:
+        pass
+    finally:
+        with _held_condition:
+            _held_locally = False
+            _held_condition.notify()
 
 
 def cleanup_profile_browser(profile_dir):

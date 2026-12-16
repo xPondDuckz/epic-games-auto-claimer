@@ -4240,6 +4240,9 @@ function confirmLogout() {
       updateLoginUI();
       showToast(t('logout_done'), 'ok');
       appendLog(t('logout_done'), 'info');
+    } else if (res && res.message) {
+      showToast(res.message, 'warn');
+      appendLog(res.message, 'warn');
     }
   });
 }

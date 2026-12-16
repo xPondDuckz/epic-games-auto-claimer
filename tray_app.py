@@ -600,7 +600,9 @@ class EpicTrayApp:
         if res != IDYES:
             return
 
-        epic_claimer.clear_login_profile(epic_claimer.PROFILE_DIR)
+        if not epic_claimer.clear_login_profile(epic_claimer.PROFILE_DIR):
+            self.show_tray_notification(ts["busy_title"], ts["busy_body"], NIIF_WARNING)
+            return
         relogin = _user32.MessageBoxW(
             None,
             ts["logout_relogin_body"],
@@ -614,6 +616,13 @@ class EpicTrayApp:
         browser_path = epic_claimer.find_browser(cfg.get("browser_path", ""))
         if not browser_path:
             self.show_tray_notification(ts["logout_confirm_title"], ts["logout_no_browser"], NIIF_WARNING)
+            return
+
+        from browser_cdp import acquire_browser_lock, release_browser_lock
+
+        lock_token = acquire_browser_lock(timeout=0)
+        if lock_token is None:
+            self.show_tray_notification(ts["busy_title"], ts["busy_body"], NIIF_WARNING)
             return
 
         try:
@@ -639,6 +648,8 @@ class EpicTrayApp:
         except Exception as exc:
             self.logger.error("Tray logout relogin error: %s", exc)
             self.show_tray_notification(ts["logout_confirm_title"], ts["logout_fail_body"], NIIF_WARNING)
+        finally:
+            release_browser_lock(lock_token)
 
     def _run_reset_worker(self):
         import epic_claimer
@@ -695,6 +706,13 @@ class EpicTrayApp:
                     notify_fn=self.show_tray_notification,
                 )
             )
+
+            if summary.get("busy") or rc == 3:
+                if manual:
+                    self.show_tray_notification(ts["busy_title"], ts["busy_body"], NIIF_INFO)
+                else:
+                    self.logger.info("Scheduled check skipped: browser profile is busy.")
+                return
 
             if not manual:
                 return
