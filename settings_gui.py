@@ -12,7 +12,7 @@ import webbrowser
 # =============================================================================
 # App Metadata — Edit your name & GitHub URL below before publishing/building!
 # =============================================================================
-APP_VERSION = "1.2.2"
+APP_VERSION = "1.2.3"
 APP_AUTHOR = "xPondDuckz"
 APP_GITHUB_URL = "https://github.com/xPondDuckz/epic-games-auto-claimer"
 APP_LICENSE = "MIT License"
@@ -532,20 +532,26 @@ class SettingsBridge:
         epic_claimer.save_config(cfg, epic_claimer.CONFIG_FILE)
 
         had_warning = False
-        if sched["enabled"]:
-            if not epic_claimer.install_schedule(
-                lang=lang, notify_only=(mode_key == "notify_only"), schedule=sched
-            ):
-                had_warning = True
-        else:
-            epic_claimer.remove_schedule(lang=lang)
-
-        if os.name == "nt":
-            if want_shortcuts:
-                if not epic_claimer.install_start_menu_shortcuts(lang=lang):
+        try:
+            if sched["enabled"]:
+                if not epic_claimer.install_schedule(
+                    lang=lang, notify_only=(mode_key == "notify_only"), schedule=sched
+                ):
                     had_warning = True
             else:
-                epic_claimer.remove_start_menu_shortcuts()
+                epic_claimer.remove_schedule(lang=lang)
+        except Exception:
+            had_warning = True
+
+        if os.name == "nt":
+            try:
+                if want_shortcuts:
+                    if not epic_claimer.install_start_menu_shortcuts(lang=lang):
+                        had_warning = True
+                else:
+                    epic_claimer.remove_start_menu_shortcuts()
+            except Exception:
+                had_warning = True
 
         if callable(self._on_saved):
             try:

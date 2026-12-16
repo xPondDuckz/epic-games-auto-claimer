@@ -1554,6 +1554,25 @@ class TestClaimerUtilities(unittest.TestCase):
         self.assertFalse(res_empty["ok"])
         self.assertIn("Discord Webhook", res_empty["message"])
 
+    def test_cprint_handles_charmap_unicode_error(self):
+        class _Cp1252Stream:
+            encoding = "cp1252"
+
+            def __init__(self):
+                self.buf = []
+
+            def write(self, s):
+                s.encode("cp1252")  # raises UnicodeEncodeError on Thai text
+                self.buf.append(s)
+
+            def flush(self):
+                pass
+
+        fake_out = _Cp1252Stream()
+        with mock.patch.object(epic_claimer.sys, "stdout", fake_out):
+            epic_claimer.cprint("[+] ยกเลิกงานตั้งเวลาอัตโนมัติ 'EpicGamesAutoClaimer' แล้ว")
+        self.assertTrue("".join(fake_out.buf).startswith("[+] "))
+
 
 if __name__ == "__main__":
     unittest.main()

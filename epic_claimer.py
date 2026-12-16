@@ -55,9 +55,15 @@ from notifier import (
 )
 
 if sys.stdout and hasattr(sys.stdout, "reconfigure"):
-    sys.stdout.reconfigure(encoding="utf-8")
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
 if sys.stderr and hasattr(sys.stderr, "reconfigure"):
-    sys.stderr.reconfigure(encoding="utf-8")
+    try:
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
 
 
 USE_COLOR = cli_ui.USE_COLOR
@@ -104,7 +110,18 @@ def has_saved_login_profile(profile_dir=None, cache_path=None):
 def cprint(text, color=""):
     if sys.stdout is None:
         return
-    print(f"{color}{text}{C.RESET}" if color else text)
+    line = f"{color}{text}{C.RESET}" if color else str(text)
+    try:
+        print(line)
+    except UnicodeEncodeError:
+        enc = getattr(sys.stdout, "encoding", None) or "ascii"
+        safe = line.encode(enc, errors="replace").decode(enc, errors="replace")
+        try:
+            print(safe)
+        except Exception:
+            pass
+    except Exception:
+        pass
 
 
 def print_banner(title, subtitle=""):
