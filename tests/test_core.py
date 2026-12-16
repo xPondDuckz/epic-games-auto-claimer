@@ -1466,6 +1466,14 @@ class TestClaimerUtilities(unittest.TestCase):
             if os.name == "nt":
                 mock_tray.assert_called_once()
 
+        # completeOnboardingStart keeps the overlay open when save_settings fails
+        with open(settings_gui.get_ui_html_path(), "r", encoding="utf-8") as fh:
+            ui_html = fh.read()
+        fn = ui_html.split("async function completeOnboardingStart", 1)[1].split("\n}", 1)[0]
+        self.assertIn("let failure = ''", fn)
+        self.assertIn("return false", fn)
+        self.assertLess(fn.index("if (failure)"), fn.index("state.onboardingDismissed = true"))
+
         # wait_for_login accepts cancel_event parameter
         import inspect
         sig = inspect.signature(browser_cdp.wait_for_login)

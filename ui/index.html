@@ -3952,16 +3952,31 @@ async function completeOnboardingStart(targetMode) {
     start_menu_shortcuts: document.getElementById('chk-shortcuts').checked,
     from_onboarding: true,
   };
+  const statusEl = document.getElementById('onb-status');
+  let res = null;
+  let failure = '';
   try {
-    const res = await callApi('save_settings', payload);
-    if (res && res.ok) {
-      if (res.schedule) state.schedule = res.schedule;
-      state.firstRun = false;
-      document.getElementById('first-run-banner').classList.remove('show');
-      document.getElementById('btn-save-text').textContent = t('btn_save');
-      updateKpiUI();
+    res = await callApi('save_settings', payload);
+  } catch (e) {
+    failure = String(e) || 'Could not save settings.';
+  }
+  if (res && !res.ok) failure = res.error || 'Could not save settings.';
+  if (failure) {
+    // Keep the overlay open so the user can fix and retry instead of losing setup.
+    if (statusEl) {
+      statusEl.className = 'onb-status err';
+      statusEl.textContent = failure;
     }
-  } catch (e) {}
+    setFooterStatus(failure, 'danger');
+    appendLog(failure, 'err');
+    showToast(failure, 'err');
+    return false;
+  }
+  if (res.schedule) state.schedule = res.schedule;
+  state.firstRun = false;
+  document.getElementById('first-run-banner').classList.remove('show');
+  document.getElementById('btn-save-text').textContent = t('btn_save');
+  updateKpiUI();
   state.onboardingDismissed = true;
   hideOnboardingOverlay();
   switchTab('dashboard');
@@ -3970,6 +3985,7 @@ async function completeOnboardingStart(targetMode) {
   setFooterStatus(t('status_ready'), 'success');
   appendLog(readyMsg, 'ok');
   showToast(readyMsg, 'ok');
+  return true;
 }
 
 async function handleOnboardingSignIn() {
@@ -4002,10 +4018,11 @@ async function handleOnboardingSignIn() {
   appendLog(t('status_logging_in'), 'info');
 
   try {
-    const res = await callApi('sign_in', state.lang, browserPath);
+    // Retry after a failed save: session is already saved, don't relaunch the browser.
+    const res = state.signedIn ? { ok: true } : await callApi('sign_in', state.lang, browserPath);
     if (res && res.ok) {
       state.signedIn = true;
-      state.accountName = res.account_name || '';
+      state.accountName = res.account_name || state.accountName;
       await completeOnboardingStart('auto_claim');
     } else {
       const msg = (res && res.message) || 'Sign-in cancelled or timed out.';
