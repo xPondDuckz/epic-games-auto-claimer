@@ -62,6 +62,22 @@ jobs:
           pyinstaller EpicAutoClaim-GUI.spec
           pyinstaller EpicAutoClaim-CLI.spec
 
+      - name: Smoke-test built executables
+        shell: pwsh
+        run: |
+          $cffi = Get-ChildItem -Path dist/EpicAutoClaim-GUI-Portable -Recurse -Filter "_cffi_backend*.pyd"
+          if (-not $cffi) {
+            Write-Error "Missing _cffi_backend*.pyd in Portable GUI bundle!"
+            exit 1
+          }
+          Write-Host "Found _cffi_backend: $($cffi[0].FullName)"
+          $out = & dist/EpicAutoClaim-CLI.exe --status 2>&1
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "EpicAutoClaim-CLI.exe --status failed (exit $LASTEXITCODE): $out"
+            exit 1
+          }
+          Write-Host "Smoke test passed."
+
       - name: Package Portable GUI folder as ZIP
         shell: pwsh
         run: |

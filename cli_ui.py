@@ -216,7 +216,15 @@ def _wrap_line(text, max_width):
 def _safe_print(text):
     if sys.stdout is None:
         return
-    print(text)
+    try:
+        print(text)
+    except UnicodeEncodeError:
+        enc = getattr(sys.stdout, "encoding", None) or "ascii"
+        safe = str(text).encode(enc, errors="replace").decode(enc, errors="replace")
+        try:
+            print(safe)
+        except Exception:
+            pass
 
 
 def clear_screen():

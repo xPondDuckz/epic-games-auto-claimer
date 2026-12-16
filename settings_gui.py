@@ -579,7 +579,9 @@ class SettingsBridge:
         import epic_claimer
 
         if not self._busy_lock.acquire(blocking=False):
-            return {"ok": False, "level": "warn", "message": "Another operation is already running."}
+            cfg = epic_claimer.load_config(epic_claimer.CONFIG_FILE)
+            lang = "th" if cfg.get("language") == "th" else "en"
+            return {"ok": False, "level": "warn", "message": GUI_STRINGS[lang]["status_busy"]}
         try:
             cfg = epic_claimer.load_config(epic_claimer.CONFIG_FILE)
             lang = "th" if cfg.get("language") == "th" else "en"
@@ -644,7 +646,7 @@ class SettingsBridge:
         lang = "th" if lang == "th" else "en"
         t = GUI_STRINGS[lang]
         if not self._busy_lock.acquire(blocking=False):
-            return {"ok": False, "account_name": "", "message": "Another operation is already running."}
+            return {"ok": False, "account_name": "", "message": t["status_busy"]}
         try:
             self._login_cancel_event.clear()
             cfg = epic_claimer.load_config(epic_claimer.CONFIG_FILE)

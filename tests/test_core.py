@@ -1573,6 +1573,27 @@ class TestClaimerUtilities(unittest.TestCase):
             epic_claimer.cprint("[+] ยกเลิกงานตั้งเวลาอัตโนมัติ 'EpicGamesAutoClaimer' แล้ว")
         self.assertTrue("".join(fake_out.buf).startswith("[+] "))
 
+        import cli_ui
+        import settings_gui
+
+        fake_cli_out = _Cp1252Stream()
+        with mock.patch.object(cli_ui.sys, "stdout", fake_cli_out):
+            cli_ui._safe_print("╭─ ทดสอบภาษาไทย ─╮")
+        self.assertTrue(len(fake_cli_out.buf) > 0)
+
+        bridge = settings_gui.SettingsBridge()
+        bridge._busy_lock.acquire()
+        try:
+            res_sign = bridge.sign_in(lang="th")
+            self.assertFalse(res_sign["ok"])
+            self.assertEqual(res_sign["message"], settings_gui.GUI_STRINGS["th"]["status_busy"])
+            with mock.patch.object(epic_claimer, "load_config", return_value={"language": "th"}):
+                res_check = bridge.check_now()
+            self.assertFalse(res_check["ok"])
+            self.assertEqual(res_check["message"], settings_gui.GUI_STRINGS["th"]["status_busy"])
+        finally:
+            bridge._busy_lock.release()
+
 
 if __name__ == "__main__":
     unittest.main()
