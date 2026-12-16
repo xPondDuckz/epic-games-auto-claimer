@@ -3,8 +3,8 @@ from PyInstaller.utils.hooks import collect_all
 
 datas = [("assets/app_icon.ico", "assets"), ("assets/browsers", "assets/browsers"), ("ui/index.html", "ui")]
 binaries = []
-hiddenimports = ["cli_ui", "settings_gui", "tray_app", "webview.platforms.edgechromium", "webview.platforms.winforms"]
-for pkg in ("websockets", "webview", "pythonnet", "clr_loader"):
+hiddenimports = ["cli_ui", "settings_gui", "tray_app", "webview.platforms.edgechromium", "webview.platforms.winforms", "_cffi_backend"]
+for pkg in ("websockets", "webview", "pythonnet", "clr_loader", "cffi"):
     tmp_ret = collect_all(pkg)
     datas += tmp_ret[0]
     binaries += tmp_ret[1]
