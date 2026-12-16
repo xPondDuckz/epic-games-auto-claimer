@@ -12,7 +12,7 @@ import webbrowser
 # =============================================================================
 # App Metadata — Edit your name & GitHub URL below before publishing/building!
 # =============================================================================
-APP_VERSION = "1.2.4"
+APP_VERSION = "1.2.5"
 APP_AUTHOR = "xPondDuckz"
 APP_GITHUB_URL = "https://github.com/xPondDuckz/epic-games-auto-claimer"
 APP_LICENSE = "MIT License"
@@ -703,7 +703,7 @@ class SettingsBridge:
         cfg = epic_claimer.load_config(epic_claimer.CONFIG_FILE)
         lang = "th" if cfg.get("language") == "th" else "en"
         epic_claimer.reset_all_data(
-            app_dir=epic_claimer.APP_DIR,
+            app_dir=epic_claimer.DATA_DIR,
             profile_dir=epic_claimer.PROFILE_DIR,
             remove_task=True,
             remove_shortcuts=True,

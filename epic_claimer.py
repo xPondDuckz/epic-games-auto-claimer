@@ -133,6 +133,37 @@ else:
     APP_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
+def _resolve_data_dir(app_dir=None, frozen=None, localappdata=None):
+    """Store user data in %LOCALAPPDATA%\\EpicAutoClaim for frozen Windows builds so the app folder stays clean."""
+    base_dir = APP_DIR if app_dir is None else app_dir
+    is_frozen = getattr(sys, "frozen", False) if frozen is None else bool(frozen)
+    la = os.environ.get("LOCALAPPDATA", "") if localappdata is None else localappdata
+    if is_frozen and os.name == "nt" and la:
+        return os.path.join(la, "EpicAutoClaim")
+    return base_dir
+
+
+def _migrate_legacy_data_files(legacy_dir, data_dir):
+    """One-time copy of legacy config/history from app folder into DATA_DIR so upgrades preserve settings."""
+    if not legacy_dir or not data_dir:
+        return
+    if os.path.normcase(os.path.abspath(legacy_dir)) == os.path.normcase(os.path.abspath(data_dir)):
+        return
+    for filename in ("config.json", "epic_history.json"):
+        src = os.path.join(legacy_dir, filename)
+        dst = os.path.join(data_dir, filename)
+        if os.path.isfile(src) and not os.path.exists(dst):
+            try:
+                os.makedirs(data_dir, exist_ok=True)
+                shutil.copy2(src, dst)
+            except OSError:
+                pass
+
+
+DATA_DIR = _resolve_data_dir()
+_migrate_legacy_data_files(APP_DIR, DATA_DIR)
+
+
 def get_app_icon_path():
     """Resolve assets/app_icon.ico in both PyInstaller frozen and normal Python runs."""
     base = getattr(sys, "_MEIPASS", APP_DIR)
@@ -142,10 +173,10 @@ def get_app_icon_path():
     fallback = os.path.join(APP_DIR, "assets", "app_icon.ico")
     return fallback if os.path.isfile(fallback) else ""
 
-CONFIG_FILE = os.path.join(APP_DIR, "config.json")
-CACHE_FILE = os.path.join(APP_DIR, "epic_history.json")
-LOG_FILE = os.path.join(APP_DIR, "epic_claimer.log")
-SCREENSHOT_DIR = os.path.join(APP_DIR, "screenshots")
+CONFIG_FILE = os.path.join(DATA_DIR, "config.json")
+CACHE_FILE = os.path.join(DATA_DIR, "epic_history.json")
+LOG_FILE = os.path.join(DATA_DIR, "epic_claimer.log")
+SCREENSHOT_DIR = os.path.join(DATA_DIR, "screenshots")
 PROFILE_DIR = os.path.join(
     os.environ.get("USERPROFILE", os.path.expanduser("~")),
     ".epic_auto_claim_profile",
@@ -405,6 +436,9 @@ def setup_logging(log_path=LOG_FILE):
     logger.setLevel(logging.INFO)
     plain_fmt = logging.Formatter("[%(asctime)s] %(levelname)s %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
 
+    log_parent = os.path.dirname(os.path.abspath(log_path))
+    if log_parent:
+        os.makedirs(log_parent, exist_ok=True)
     file_handler = RotatingFileHandler(log_path, maxBytes=256 * 1024, backupCount=1, encoding="utf-8")
     file_handler.setFormatter(plain_fmt)
     logger.addHandler(file_handler)
@@ -436,6 +470,9 @@ def load_config(config_path=CONFIG_FILE):
 
 
 def save_config(cfg, config_path=CONFIG_FILE):
+    parent = os.path.dirname(os.path.abspath(config_path))
+    if parent:
+        os.makedirs(parent, exist_ok=True)
     tmp_path = f"{config_path}.tmp"
     with open(tmp_path, "w", encoding="utf-8") as fh:
         json.dump(cfg, fh, indent=2, ensure_ascii=False)
@@ -455,6 +492,9 @@ def load_cache(cache_path=CACHE_FILE):
 
 
 def save_cache(cache, cache_path=CACHE_FILE):
+    parent = os.path.dirname(os.path.abspath(cache_path))
+    if parent:
+        os.makedirs(parent, exist_ok=True)
     tmp_path = f"{cache_path}.tmp"
     with open(tmp_path, "w", encoding="utf-8") as fh:
         json.dump(cache, fh, indent=2, ensure_ascii=False)
@@ -792,7 +832,7 @@ def clear_login_profile(profile_dir=PROFILE_DIR, cache_path=None, _locked=False)
 
 
 def reset_all_data(
-    app_dir=APP_DIR,
+    app_dir=DATA_DIR,
     profile_dir=PROFILE_DIR,
     remove_task=True,
     remove_shortcuts=None,
@@ -1649,7 +1689,7 @@ def run_reset_interactive(cfg, assume_yes=False):
             cprint(t["reset_cancelled"], C.DIM)
             return False
 
-    reset_all_data(app_dir=APP_DIR, profile_dir=PROFILE_DIR, remove_task=True, lang=lang)
+    reset_all_data(app_dir=DATA_DIR, profile_dir=PROFILE_DIR, remove_task=True, lang=lang)
     cprint(t["reset_done"], C.GREEN + C.BOLD)
     return True
 
@@ -1760,7 +1800,7 @@ def run_reset_gui(cfg, assume_yes=False):
         if _win_messagebox(prompt, title, MB_YESNO | MB_ICONWARNING) != IDYES:
             return False
 
-    reset_all_data(app_dir=APP_DIR, profile_dir=PROFILE_DIR, remove_task=True, remove_shortcuts=True, lang=lang)
+    reset_all_data(app_dir=DATA_DIR, profile_dir=PROFILE_DIR, remove_task=True, remove_shortcuts=True, lang=lang)
     done_msg = (
         "รีเซ็ตข้อมูลทั้งหมดและถอนการติดตั้งเรียบร้อยแล้ว"
         if is_th

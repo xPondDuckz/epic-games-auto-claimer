@@ -66,16 +66,11 @@ Pick the mode that fits your comfort level on first launch (you can switch anyti
 > **Windows SmartScreen**: Because this is a free open-source app without a paid code-signing certificate, Windows may show *"Windows protected your PC"*. Click **More info** -> **Run anyway**.
 
 <details>
-<summary><b>📦 All Download Versions &amp; Python Source Setup</b></summary>
+<summary><b>🐍 Run Directly from Python Source (Zero Binaries)</b></summary>
 
-| File | Best For | Notes |
-| :--- | :--- | :--- |
-| **`EpicAutoClaim-GUI-Portable.zip`** *(⭐ Recommended)* | Everyday Windows 10/11 users | Unpacked `--onedir` build — **2× faster launch** & fewest AV false positives. |
-| **`EpicAutoClaim-GUI.exe`** | Single-file portability | Same Dark-Mode GUI & System Tray in one standalone `.exe`. |
-| **`EpicAutoClaim-CLI.exe`** | Power users & scripts | 24-bit TrueColor CMD menu + full CLI flags. |
-| **Python Source** | 100% plain-text auditability | Zero `.exe` binaries; requires Python 3.10+ and 3 packages. |
+- **Windows Release (`EpicAutoClaim-GUI-Portable.zip`)**: Single clean Portable build — fast launch, zero `_MEI` temp cleanup warnings, and stores settings/logs cleanly in `%LOCALAPPDATA%\EpicAutoClaim`.
+- **Python Source**: 100% plain-text auditability with zero `.exe` binaries (requires Python 3.10+ and 3 packages).
 
-**Run directly from Python source:**
 ```powershell
 git clone https://github.com/xPondDuckz/epic-games-auto-claimer.git
 cd epic-games-auto-claimer
@@ -193,11 +188,9 @@ English & Thai issues are welcome:
 > **หมายเหตุ SmartScreen**: หาก Windows ขึ้นเตือนสีฟ้า *"Windows protected your PC"* (เพราะเป็นแอปฟรี Open Source ที่ไม่ได้ซื้อใบรับรอง Code Signing) ให้กด **More info (ข้อมูลเพิ่มเติม)** -> **Run anyway (เรียกใช้ต่อไป)**
 
 <details>
-<summary><b>📦 ดูรุ่นดาวน์โหลดทั้งหมด &amp; วิธีรันจากโค้ด Python</b></summary>
+<summary><b>🐍 วิธีรันจากโค้ด Python โดยตรง (ไร้ไฟล์ .exe)</b></summary>
 
-- **`EpicAutoClaim-GUI-Portable.zip` (⭐ แนะนำ)**: โครงสร้าง `--onedir` เปิดไวกว่า 2 เท่า และลด False Positive ของแอนติไวรัสได้ดีที่สุด
-- **`EpicAutoClaim-GUI.exe`**: แบบไฟล์เดียวพกพา หน้าตา GUI เหมือนรุ่น Portable ทุกประการ
-- **`EpicAutoClaim-CLI.exe`**: หน้าต่าง CMD สี TrueColor สำหรับสายสคริปต์/คีย์ลัด
+- **รุ่นดาวน์โหลดหลัก (`EpicAutoClaim-GUI-Portable.zip`)**: รวมเป็นรุ่นเดียวจบ เปิดไว ไม่มีเตือน `Temp\_MEI` และเก็บไฟล์ตั้งค่า/ประวัติ/log อย่างเป็นระเบียบใน `%LOCALAPPDATA%\EpicAutoClaim`
 - **รันจากโค้ด Python โดยตรง** (ไร้ไฟล์ `.exe` 100%):
   ```powershell
   git clone https://github.com/xPondDuckz/epic-games-auto-claimer.git

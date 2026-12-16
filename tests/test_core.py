@@ -1594,6 +1594,31 @@ class TestClaimerUtilities(unittest.TestCase):
         finally:
             bridge._busy_lock.release()
 
+    def test_resolve_data_dir_and_legacy_migration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app_dir = os.path.join(tmp, "app")
+            local_app = os.path.join(tmp, "LocalAppData")
+            os.makedirs(app_dir, exist_ok=True)
+            # Source mode uses app_dir
+            self.assertEqual(
+                epic_claimer._resolve_data_dir(app_dir=app_dir, frozen=False, localappdata=local_app),
+                app_dir,
+            )
+            # Frozen Windows build uses %LOCALAPPDATA%\EpicAutoClaim
+            data_dir = epic_claimer._resolve_data_dir(app_dir=app_dir, frozen=True, localappdata=local_app)
+            if os.name == "nt":
+                self.assertEqual(data_dir, os.path.join(local_app, "EpicAutoClaim"))
+
+            # Legacy config/history in app_dir auto-migrates once to data_dir
+            legacy_cfg = os.path.join(app_dir, "config.json")
+            with open(legacy_cfg, "w", encoding="utf-8") as fh:
+                fh.write('{"language": "th"}')
+            epic_claimer._migrate_legacy_data_files(app_dir, data_dir)
+            migrated_cfg = os.path.join(data_dir, "config.json")
+            self.assertTrue(os.path.isfile(migrated_cfg))
+            with open(migrated_cfg, "r", encoding="utf-8") as fh:
+                self.assertIn('"th"', fh.read())
+
 
 if __name__ == "__main__":
     unittest.main()
