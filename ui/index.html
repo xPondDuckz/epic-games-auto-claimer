@@ -5,33 +5,125 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Epic Games Auto-Claimer</title>
 <style>
-  :root {
-    --bg: #080B10;
-    --sidebar: #0C1018;
-    --card: #111622;
-    --card-hover: #151C2B;
-    --input: #0D121C;
+  :root,
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0B0C0E;
+    --bg-mesh:
+      radial-gradient(760px 360px at 64% -70px, rgba(10, 132, 255, 0.13), transparent 70%),
+      radial-gradient(520px 320px at 14% 105%, rgba(48, 209, 88, 0.06), transparent 70%);
+    --sidebar: rgba(26, 27, 32, 0.74);
+    --sidebar-bg: rgba(26, 27, 32, 0.74);
+    --card: rgba(28, 29, 35, 0.78);
+    --card-hover: rgba(38, 40, 48, 0.88);
+    --card-elevated: rgba(38, 40, 48, 0.90);
+    --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 24px rgba(0, 0, 0, 0.22);
+    --surface-subtle: rgba(255, 255, 255, 0.045);
+    --surface-hover: rgba(255, 255, 255, 0.085);
+    --seg-track: rgba(118, 118, 128, 0.24);
+    --seg-thumb: rgba(99, 99, 104, 0.62);
+    --seg-thumb-shadow: 0 2px 6px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    --switch-off: rgba(120, 120, 128, 0.34);
+    --input: rgba(18, 19, 24, 0.78);
+    --code-bg: rgba(14, 15, 19, 0.85);
     --border: rgba(255, 255, 255, 0.08);
     --border-strong: rgba(255, 255, 255, 0.14);
-    --heading: #F8FAFC;
-    --text: #E2E8F0;
-    --muted: #8B9BB4;
-    --accent: #0078F2;
-    --accent-hover: #2490FF;
-    --accent-soft: rgba(0, 120, 242, 0.14);
-    --accent-border: rgba(0, 120, 242, 0.35);
-    --success: #10B981;
-    --success-soft: rgba(16, 185, 129, 0.14);
-    --warning: #F59E0B;
-    --warning-soft: rgba(245, 158, 11, 0.14);
-    --danger: #EF4444;
-    --danger-hover: #F87171;
-    --danger-soft: rgba(239, 68, 68, 0.12);
-    --danger-border: rgba(239, 68, 68, 0.35);
-    --radius: 14px;
-    --radius-sm: 10px;
-    --font-ui: 'Segoe UI Variable Text', 'IBM Plex Sans Thai', 'Leelawadee UI', 'Noto Sans Thai', system-ui, -apple-system, sans-serif;
-    --font-mono: 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+    --divider: rgba(255, 255, 255, 0.065);
+    --heading: #F5F5F7;
+    --text: #D1D1D6;
+    --muted: #8E8E93;
+    --accent: #0A84FF;
+    --accent-hover: #3399FF;
+    --accent-soft: rgba(10, 132, 255, 0.15);
+    --accent-border: rgba(10, 132, 255, 0.32);
+    --accent-text: #64D2FF;
+    --success: #30D158;
+    --success-soft: rgba(48, 209, 88, 0.15);
+    --success-text: #30D158;
+    --warning: #FF9F0A;
+    --warning-soft: rgba(255, 159, 10, 0.15);
+    --warning-text: #FFB340;
+    --danger: #FF453A;
+    --danger-hover: #FF6961;
+    --danger-soft: rgba(255, 69, 58, 0.14);
+    --danger-border: rgba(255, 69, 58, 0.32);
+    --danger-text: #FF6961;
+    --modal-backdrop: rgba(0, 0, 0, 0.56);
+    --toast-bg: rgba(32, 33, 40, 0.90);
+    --onb-bg-mesh:
+      radial-gradient(720px 360px at 50% -60px, rgba(10, 132, 255, 0.22), transparent 72%),
+      radial-gradient(480px 280px at 80% 105%, rgba(48, 209, 88, 0.09), transparent 70%);
+    --onb-card-bg: rgba(28, 29, 36, 0.86);
+    --onb-panel-bg: rgba(20, 21, 27, 0.72);
+    --onb-panel-safe-bg:
+      radial-gradient(ellipse 90% 45% at 18% 0%, rgba(48, 209, 88, 0.12) 0%, transparent 75%),
+      rgba(20, 24, 29, 0.80);
+    --onb-tooltip-bg: rgba(28, 29, 36, 0.96);
+    --cover-fallback-bg: linear-gradient(135deg, #1E2433 0%, #11141C 100%);
+    --cover-fallback-fg: rgba(245, 245, 247, 0.52);
+    --option-bg: #1C1D23;
+    --radius: 16px;
+    --radius-sm: 11px;
+    --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'IBM Plex Sans Thai', 'Leelawadee UI', 'Noto Sans Thai', system-ui, sans-serif;
+    --font-mono: 'SF Mono', 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+  }
+
+  [data-theme="light"] {
+    color-scheme: light;
+    --bg: #F2F2F7;
+    --bg-mesh:
+      radial-gradient(760px 360px at 64% -70px, rgba(0, 122, 255, 0.08), transparent 70%),
+      radial-gradient(520px 320px at 14% 105%, rgba(52, 199, 89, 0.06), transparent 70%);
+    --sidebar: rgba(255, 255, 255, 0.72);
+    --sidebar-bg: rgba(255, 255, 255, 0.72);
+    --card: rgba(255, 255, 255, 0.88);
+    --card-hover: #FFFFFF;
+    --card-elevated: #FFFFFF;
+    --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 12px rgba(0, 0, 0, 0.045), 0 1px 2px rgba(0, 0, 0, 0.03);
+    --surface-subtle: rgba(60, 60, 67, 0.045);
+    --surface-hover: rgba(60, 60, 67, 0.085);
+    --seg-track: rgba(118, 118, 128, 0.14);
+    --seg-thumb: #FFFFFF;
+    --seg-thumb-shadow: 0 2px 6px rgba(0, 0, 0, 0.10), 0 1px 2px rgba(0, 0, 0, 0.06);
+    --switch-off: rgba(120, 120, 128, 0.24);
+    --input: rgba(118, 118, 128, 0.09);
+    --code-bg: rgba(118, 118, 128, 0.08);
+    --border: rgba(60, 60, 67, 0.10);
+    --border-strong: rgba(60, 60, 67, 0.18);
+    --divider: rgba(60, 60, 67, 0.085);
+    --heading: #1C1C1E;
+    --text: #3A3A3C;
+    --muted: #6E6E73;
+    --accent: #007AFF;
+    --accent-hover: #0066D6;
+    --accent-soft: rgba(0, 122, 255, 0.11);
+    --accent-border: rgba(0, 122, 255, 0.25);
+    --accent-text: #0066CC;
+    --success: #34C759;
+    --success-soft: rgba(52, 199, 89, 0.13);
+    --success-text: #1B873B;
+    --warning: #FF9500;
+    --warning-soft: rgba(255, 149, 0, 0.13);
+    --warning-text: #B45309;
+    --danger: #FF3B30;
+    --danger-hover: #E0281E;
+    --danger-soft: rgba(255, 59, 48, 0.11);
+    --danger-border: rgba(255, 59, 48, 0.26);
+    --danger-text: #D70015;
+    --modal-backdrop: rgba(15, 18, 24, 0.34);
+    --toast-bg: rgba(255, 255, 255, 0.92);
+    --onb-bg-mesh:
+      radial-gradient(720px 360px at 50% -60px, rgba(0, 122, 255, 0.13), transparent 72%),
+      radial-gradient(480px 280px at 80% 105%, rgba(52, 199, 89, 0.08), transparent 70%);
+    --onb-card-bg: rgba(255, 255, 255, 0.88);
+    --onb-panel-bg: rgba(118, 118, 128, 0.06);
+    --onb-panel-safe-bg:
+      radial-gradient(ellipse 90% 45% at 18% 0%, rgba(52, 199, 89, 0.11) 0%, transparent 75%),
+      rgba(255, 255, 255, 0.86);
+    --onb-tooltip-bg: rgba(255, 255, 255, 0.96);
+    --cover-fallback-bg: linear-gradient(135deg, #E5E7EB 0%, #D1D5DB 100%);
+    --cover-fallback-fg: rgba(28, 28, 30, 0.45);
+    --option-bg: #FFFFFF;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -509,9 +601,9 @@
   }
 
   .game-card:hover {
-    transform: translateY(-3px);
-    border-color: rgba(0, 120, 242, 0.45);
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36);
+    transform: translateY(-4px);
+    border-color: rgba(56, 189, 248, 0.48);
+    box-shadow: 0 14px 28px rgba(0, 120, 242, 0.16), 0 8px 20px rgba(0, 0, 0, 0.42);
   }
 
   .game-cover-wrap {
@@ -527,6 +619,11 @@
     height: 100%;
     object-fit: cover;
     display: block;
+    transition: transform 0.28s ease;
+  }
+
+  .game-card:hover .game-cover {
+    transform: scale(1.03);
   }
 
   .game-cover-fallback {
@@ -611,7 +708,7 @@
   .kpi-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 14px;
+    gap: 12px;
     margin-bottom: 16px;
   }
 
@@ -619,16 +716,29 @@
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 15px 17px;
+    padding: 12px 15px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    transition: border-color 0.16s ease, transform 0.16s ease;
+    gap: 5px;
+    transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
   }
 
   .kpi-card:hover {
     border-color: var(--border-strong);
-    transform: translateY(-1px);
+  }
+
+  .kpi-card.kpi-clickable {
+    cursor: pointer;
+  }
+
+  .kpi-card.kpi-clickable:hover {
+    border-color: rgba(56, 189, 248, 0.44);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(0, 120, 242, 0.12);
+  }
+
+  .kpi-card.kpi-clickable:active {
+    transform: translateY(0);
   }
 
   .kpi-top {
@@ -642,17 +752,35 @@
     text-transform: uppercase;
   }
 
-  .kpi-top svg { width: 15px; height: 15px; color: #38BDF8; }
+  .kpi-top svg { width: 15px; height: 15px; color: #38BDF8; flex-shrink: 0; }
+
+  .kpi-val-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .kpi-arrow {
+    font-size: 13px;
+    color: var(--muted);
+    transition: transform 0.16s ease, color 0.16s ease;
+  }
+
+  .kpi-card.kpi-clickable:hover .kpi-arrow {
+    transform: translateX(2px);
+    color: #60A5FA;
+  }
 
   .kpi-val {
-    font-size: 19px;
+    font-size: 18px;
     font-weight: 700;
     color: var(--heading);
     line-height: 1.2;
     word-break: break-word;
   }
 
-  .kpi-val.compact { font-size: 14px; }
+  .kpi-val.compact { font-size: 13.5px; }
 
   /* Activity Terminal */
   .terminal {
@@ -1971,6 +2099,882 @@
   }
 
   .hidden { display: none !important; }
+.top-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:12px;margin-bottom:14px;font-size:12.5px;line-height:1.45;border:1px solid var(--border);background:rgba(0,120,242,.12);border-color:rgba(0,120,242,.32);color:var(--text)}
+.top-banner.warn{background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.35)}
+.top-banner-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.top-banner-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;line-height:1;padding:2px 6px;border-radius:6px}
+.top-banner-close:hover{color:var(--heading);background:rgba(255,255,255,.06)}
+.game-meta-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.countdown-pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(0,120,242,.14);color:#7cc0ff;border:1px solid rgba(0,120,242,.25)}
+.countdown-pill.urgent{background:rgba(245,158,11,.16);color:#fbbf24;border-color:rgba(245,158,11,.34)}
+.copy-link-btn{background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--muted);border-radius:7px;padding:3px 8px;font-size:11px;font-weight:600;cursor:pointer;transition:all .16s ease}
+.copy-link-btn:hover{color:var(--heading);border-color:rgba(255,255,255,.22);background:rgba(255,255,255,.11)}
+
+  /* Split Hero Card */
+  .hero-status-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(200px, 0.85fr);
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 680px) {
+    .hero-status-grid { grid-template-columns: 1fr; }
+  }
+  .hero-status-block {
+    background: rgba(11, 16, 27, 0.62);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    border-radius: 12px;
+    padding: 11px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .hero-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    color: #FBBF24;
+    transition: all 0.18s ease;
+  }
+  .hero-avatar.signed-in {
+    background: rgba(16, 185, 129, 0.15);
+    border-color: rgba(16, 185, 129, 0.34);
+    color: #34D399;
+  }
+  .hero-avatar.mode-auto {
+    background: rgba(0, 120, 242, 0.18);
+    border-color: rgba(56, 189, 248, 0.34);
+    color: #38BDF8;
+  }
+  .hero-avatar.mode-safe {
+    background: rgba(16, 185, 129, 0.15);
+    border-color: rgba(16, 185, 129, 0.34);
+    color: #34D399;
+  }
+  .hero-avatar svg { width: 17px; height: 17px; }
+  .hero-block-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+  }
+  .hero-block-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .hero-status-block .pill {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .btn-store-link {
+    margin-left: auto;
+    background: transparent;
+    border-color: rgba(148, 163, 184, 0.22);
+    color: #93C5FD;
+    padding: 7px 12px;
+    font-size: 12.5px;
+  }
+  .btn-store-link:hover:not(:disabled) {
+    background: rgba(0, 120, 242, 0.12);
+    border-color: rgba(56, 189, 248, 0.38);
+    color: #E0F2FE;
+  }
+
+  /* Collapsible Live Activity Log */
+  .card-activity {
+    padding: 0;
+    overflow: hidden;
+  }
+  .activity-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 16px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s ease;
+  }
+  .activity-bar:hover {
+    background: rgba(255, 255, 255, 0.025);
+  }
+  .activity-bar-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--heading);
+    flex-shrink: 0;
+  }
+  .activity-preview {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .activity-toggle-btn {
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 7px;
+    padding: 4px 10px;
+    font-family: var(--font-ui);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .activity-toggle-btn:hover {
+    background: rgba(255, 255, 255, 0.10);
+    border-color: var(--border-strong);
+    color: var(--heading);
+  }
+  .activity-collapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.22s ease;
+  }
+  .activity-collapse.open {
+    grid-template-rows: 1fr;
+  }
+  .activity-collapse-inner {
+    overflow: hidden;
+  }
+  .activity-collapse.open .activity-collapse-inner {
+    padding: 0 16px 14px;
+  }
+@keyframes modePop{0%{transform:scale(.92);filter:brightness(1.35)}55%{transform:scale(1.06)}100%{transform:scale(1);filter:brightness(1)}}
+.mode-pop{animation:modePop .32s cubic-bezier(.22,1,.36,1)}
+
+  /* Minimalist Settings Header & Auto-Save Pill */
+  .page-header-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .autosave-pill {
+    opacity: 0;
+    transform: translateY(-2px);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    pointer-events: none;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+  .autosave-pill.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .settings-account-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .btn-discord-save {
+    background: rgba(0, 120, 242, 0.16);
+    border-color: rgba(56, 189, 248, 0.34);
+    color: #93C5FD;
+    flex-shrink: 0;
+  }
+  .btn-discord-save:hover:not(:disabled) {
+    background: rgba(0, 120, 242, 0.28);
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #E0F2FE;
+  }
+
+  /* Collapsible Advanced & Reset */
+  .adv-card { padding: 0; overflow: hidden; }
+  .adv-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 18px;
+    background: transparent;
+    border: none;
+    color: var(--heading);
+    font-family: var(--font-ui);
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .adv-toggle:hover { background: rgba(255, 255, 255, 0.025); }
+  .adv-toggle-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .adv-toggle-title { font-size: 14px; font-weight: 700; color: var(--heading); }
+  .adv-toggle-sub { font-size: 12px; color: var(--muted); }
+  .adv-chevron {
+    color: var(--muted);
+    font-size: 13px;
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+  }
+  .adv-card.open .adv-chevron { transform: rotate(180deg); }
+  .adv-collapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.22s ease;
+  }
+  .adv-card.open .adv-collapse { grid-template-rows: 1fr; }
+  .adv-collapse-inner { overflow: hidden; }
+  .adv-body {
+    padding: 4px 18px 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .adv-muted { opacity: 0.58; }
+  .adv-danger-zone {
+    margin-top: 6px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(239, 68, 68, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .adv-danger-title { font-size: 13px; font-weight: 700; color: #FCA5A5; }
+  .adv-danger-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* Rich History */
+  .hist-summary-pills {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+  .hist-game-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .hist-thumb {
+    width: 72px;
+    height: 40px;
+    border-radius: 7px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: #0F172A;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: block;
+  }
+  .hist-thumb-fallback {
+    width: 72px;
+    height: 40px;
+    border-radius: 7px;
+    flex-shrink: 0;
+    background: linear-gradient(135deg, #1E293B 0%, #0F172A 55%, rgba(0, 120, 242, 0.35) 100%);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: rgba(226, 232, 240, 0.72);
+  }
+  .hist-game-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .hist-title {
+    font-weight: 600;
+    color: var(--heading);
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hist-title-link {
+    color: var(--heading);
+    text-decoration: none;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .hist-title-link:hover {
+    color: #93C5FD;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .hist-price-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+  }
+  .hist-free-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #34D399;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+  /* === 2026 Apple macOS Sequoia / iOS Liquid Glass Design Layer === */
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  .app-shell {
+    background: var(--bg-mesh), var(--bg);
+    transition: opacity 0.22s ease, background 0.25s ease;
+  }
+
+  /* Floating Frosted Glass Sidebar */
+  .sidebar {
+    width: 232px;
+    min-width: 232px;
+    margin: 12px 0 12px 12px;
+    height: calc(100vh - 24px);
+    border-radius: 18px;
+    background: var(--sidebar-bg);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid var(--border);
+    box-shadow: var(--card-shadow);
+    padding: 18px 12px 14px;
+    transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .brand {
+    border-bottom: 1px solid var(--divider);
+    padding: 2px 6px 16px;
+    margin-bottom: 12px;
+  }
+  .brand-logo {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    filter: drop-shadow(0 4px 12px rgba(0, 122, 255, 0.30));
+  }
+  .brand-logo svg { width: 38px; height: 38px; }
+  .brand-title { font-size: 14px; letter-spacing: -0.015em; }
+  .brand-badge { font-size: 11px; color: var(--muted); }
+
+  /* macOS Sequoia Rounded Pill Nav + Apple Squircle Icon Tiles */
+  .nav-list { gap: 3px; }
+  .nav-item {
+    padding: 7px 10px;
+    gap: 10px;
+    border-radius: 11px;
+    border: 1px solid transparent;
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 500;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .nav-item:hover {
+    background: var(--surface-subtle);
+    color: var(--heading);
+  }
+  .nav-item:active { transform: scale(0.985); }
+  .nav-item.active {
+    background: var(--surface-hover);
+    border-color: var(--border);
+    color: var(--heading);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  }
+  .nav-item.active::before { display: none; }
+  .nav-squircle {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: #FFFFFF;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 2px rgba(0, 0, 0, 0.16);
+  }
+  .nav-squircle svg {
+    width: 14px;
+    height: 14px;
+    color: #FFFFFF !important;
+    opacity: 1 !important;
+  }
+  .sq-dashboard { background: linear-gradient(180deg, #3299FF 0%, #007AFF 100%); }
+  .sq-history   { background: linear-gradient(180deg, #7D7AFF 0%, #5E5CE6 100%); }
+  .sq-settings  { background: linear-gradient(180deg, #98989D 0%, #636366 100%); }
+  .sq-about     { background: linear-gradient(180deg, #64D2FF 0%, #32ADE6 100%); }
+
+  .sidebar-footer {
+    border-top: 1px solid var(--divider);
+    padding-top: 12px;
+  }
+  .lang-label {
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    letter-spacing: 0.05em;
+  }
+  .theme-segmented { margin-bottom: 10px; }
+  .theme-segmented .seg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .theme-segmented .seg-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+
+  /* Authentic iOS Capsule Segmented Controls */
+  .segmented {
+    background: var(--seg-track);
+    border: none;
+    border-radius: 9px;
+    padding: 2.5px;
+    gap: 2px;
+  }
+  .seg-btn {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 9px;
+    border-radius: 7px;
+    transition: background 0.18s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease, box-shadow 0.18s ease, transform 0.12s ease;
+  }
+  .seg-btn:hover { color: var(--heading); }
+  .seg-btn:active { transform: scale(0.97); }
+  .seg-btn.active {
+    background: var(--seg-thumb);
+    color: var(--heading);
+    box-shadow: var(--seg-thumb-shadow);
+  }
+
+  /* Main Workspace & Page Transitions */
+  .content-scroll { padding: 24px 30px 28px; }
+  .page { animation: applePageIn 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes applePageIn {
+    from { opacity: 0; transform: translateY(6px) scale(0.996); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .page-title { font-size: 24px; letter-spacing: -0.025em; }
+  .page-sub { color: var(--muted); font-size: 13px; }
+
+  /* Frosted Glass Inset Grouped Cards */
+  .card {
+    background: var(--card);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--card-shadow);
+    transition: background 0.22s ease, border-color 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+  }
+  .card-hero {
+    background: linear-gradient(180deg, var(--accent-soft) 0%, var(--card) 72%);
+    border-color: var(--accent-border);
+    box-shadow: var(--card-shadow);
+  }
+  .card-danger {
+    background: linear-gradient(180deg, var(--danger-soft) 0%, var(--card) 75%);
+    border-color: var(--danger-border);
+  }
+  .card-warning {
+    background: var(--warning-soft);
+    border-color: var(--warning);
+    border-color: color-mix(in srgb, var(--warning) 34%, transparent);
+  }
+  .form-row {
+    padding: 12px 2px;
+    border-bottom: 1px solid var(--divider);
+  }
+  .kv-row { border-bottom: 1px solid var(--divider); }
+
+  /* Theme-aware Pills & Icon Badges */
+  .pill-success { background: var(--success-soft); color: var(--success-text); border-color: color-mix(in srgb, var(--success) 26%, transparent); }
+  .pill-warning { background: var(--warning-soft); color: var(--warning-text); border-color: color-mix(in srgb, var(--warning) 28%, transparent); }
+  .pill-danger  { background: var(--danger-soft);  color: var(--danger-text);  border-color: var(--danger-border); }
+  .pill-accent  { background: var(--accent-soft);  color: var(--accent-text);  border-color: var(--accent-border); }
+  .pill-neutral { background: var(--surface-subtle); color: var(--text); border-color: var(--border); }
+
+  .card-icon-badge { border-radius: 8px; }
+  .badge-blue    { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+  .badge-epic    { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-text); }
+  .badge-cyan    { background: color-mix(in srgb, #32ADE6 15%, transparent); border-color: color-mix(in srgb, #32ADE6 30%, transparent); color: #32ADE6; }
+  .badge-indigo  { background: color-mix(in srgb, #5E5CE6 15%, transparent); border-color: color-mix(in srgb, #5E5CE6 30%, transparent); color: #5E5CE6; }
+  .badge-emerald { background: var(--success-soft); border-color: color-mix(in srgb, var(--success) 30%, transparent); color: var(--success-text); }
+  .badge-crimson { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger-text); }
+  .badge-teal    { background: color-mix(in srgb, #30B0C7 15%, transparent); border-color: color-mix(in srgb, #30B0C7 30%, transparent); color: #30B0C7; }
+  .card-title > svg { color: var(--accent); }
+
+  /* Apple Buttons with Spring Press */
+  .btn {
+    border-radius: 10px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-strong);
+    color: var(--heading);
+    transition: background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--surface-hover);
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+  }
+  .btn:active:not(:disabled) { transform: scale(0.985); }
+  .btn-primary {
+    background: linear-gradient(180deg, var(--accent-hover) 0%, var(--accent) 100%);
+    border-color: color-mix(in srgb, var(--accent) 70%, #FFFFFF 30%);
+    color: #FFFFFF;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 3px 12px color-mix(in srgb, var(--accent) 32%, transparent);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, var(--accent-hover) 0%, var(--accent) 100%);
+    filter: brightness(1.06);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 6px 18px color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+  .btn-danger {
+    background: var(--danger-soft);
+    border-color: var(--danger-border);
+    color: var(--danger-text);
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #FFFFFF;
+  }
+  .btn-discord-save {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent-text);
+  }
+  .btn-discord-save:hover:not(:disabled) {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #FFFFFF;
+  }
+  .btn-store-link {
+    background: transparent;
+    border-color: var(--border-strong);
+    color: var(--accent-text);
+  }
+  .btn-store-link:hover:not(:disabled) {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent-text);
+  }
+
+  /* Authentic iOS 46x26 Toggle Switch */
+  .switch { width: 46px; height: 26px; }
+  .slider {
+    background: var(--switch-off);
+    border: none;
+    transition: background 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .slider::before {
+    height: 22px;
+    width: 22px;
+    left: 2px;
+    top: 2px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22), 0 1px 1px rgba(0, 0, 0, 0.08);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .switch input:checked + .slider {
+    background: #34C759;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+  }
+  .switch input:checked + .slider::before { transform: translateX(20px); }
+
+  /* Inputs, Selects & Code Boxes */
+  .input, .select {
+    background: var(--input);
+    border: 1px solid var(--border);
+    color: var(--heading);
+    border-radius: 10px;
+  }
+  .input:focus, .select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  .select option { background: var(--option-bg); color: var(--heading); }
+  .code-box {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    color: var(--accent-text);
+  }
+  .browser-icon-badge { background: var(--surface-subtle); border-color: var(--border-strong); }
+  .browser-custom-path { background: var(--surface-subtle); border-color: var(--border); color: var(--muted); }
+  .pw-eye:hover { background: var(--surface-hover); color: var(--heading); }
+  .pw-eye.is-visible { color: var(--accent); }
+  .kv-link { color: var(--accent-text); }
+
+  /* Hero Status Blocks & KPI Strip */
+  .hero-status-block {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+  }
+  .hero-avatar {
+    background: var(--warning-soft);
+    border-color: color-mix(in srgb, var(--warning) 28%, transparent);
+    color: var(--warning-text);
+    border-radius: 11px;
+  }
+  .hero-avatar.signed-in,
+  .hero-avatar.mode-safe {
+    background: var(--success-soft);
+    border-color: color-mix(in srgb, var(--success) 30%, transparent);
+    color: var(--success-text);
+  }
+  .hero-avatar.mode-auto {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent);
+  }
+  .kpi-card {
+    background: var(--card);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid var(--border);
+    box-shadow: var(--card-shadow);
+    border-radius: 15px;
+  }
+  .kpi-top svg { color: var(--accent); }
+  .kpi-card.kpi-clickable:hover {
+    border-color: var(--accent-border);
+    box-shadow: var(--card-shadow), 0 8px 22px color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+  .kpi-card.kpi-clickable:hover .kpi-arrow { color: var(--accent-text); }
+
+  /* App Store / Apple Arcade Free Game Cards */
+  .game-card {
+    background: var(--card-elevated);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.24s ease;
+  }
+  .game-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--accent-border);
+    box-shadow: 0 14px 30px color-mix(in srgb, var(--accent) 14%, transparent), 0 6px 16px rgba(0, 0, 0, 0.14);
+  }
+  .game-cover-wrap {
+    height: 142px;
+    background: var(--cover-fallback-bg);
+  }
+  .game-cover-fallback { color: var(--cover-fallback-fg); }
+  .game-status-tag {
+    backdrop-filter: blur(12px) saturate(160%);
+    -webkit-backdrop-filter: blur(12px) saturate(160%);
+  }
+  .skeleton-card {
+    height: 228px;
+    border-radius: 15px;
+    background: linear-gradient(90deg, var(--surface-subtle) 25%, var(--surface-hover) 50%, var(--surface-subtle) 75%);
+    background-size: 200% 100%;
+    border: 1px solid var(--border);
+  }
+  .countdown-pill {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    border-color: var(--accent-border);
+  }
+  .countdown-pill.urgent {
+    background: var(--warning-soft);
+    color: var(--warning-text);
+    border-color: color-mix(in srgb, var(--warning) 34%, transparent);
+  }
+  .copy-link-btn {
+    background: var(--surface-subtle);
+    border-color: var(--border);
+    color: var(--muted);
+  }
+  .copy-link-btn:hover {
+    color: var(--heading);
+    background: var(--surface-hover);
+    border-color: var(--border-strong);
+  }
+
+  /* History Table & Mini Covers */
+  .table-wrap {
+    background: var(--card);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid var(--border);
+    box-shadow: var(--card-shadow);
+    border-radius: 16px;
+  }
+  thead th {
+    background: var(--surface-subtle);
+    border-bottom: 1px solid var(--divider);
+    color: var(--muted);
+  }
+  tbody td {
+    border-bottom: 1px solid var(--divider);
+    color: var(--text);
+  }
+  tbody tr:hover { background: var(--surface-subtle); }
+  .hist-thumb { background: var(--surface-subtle); border-color: var(--border); }
+  .hist-thumb-fallback {
+    background: var(--cover-fallback-bg);
+    border-color: var(--border);
+    color: var(--cover-fallback-fg);
+  }
+  .hist-title-link:hover { color: var(--accent-text); }
+  .hist-free-pill {
+    color: var(--success-text);
+    background: var(--success-soft);
+    border-color: color-mix(in srgb, var(--success) 28%, transparent);
+  }
+
+  /* Advanced, Banners, Toasts, Modals & Footer */
+  .adv-toggle:hover { background: var(--surface-subtle); }
+  .adv-body { border-top: 1px solid var(--divider); }
+  .adv-danger-zone { border-top: 1px solid var(--danger-border); }
+  .adv-danger-title { color: var(--danger-text); }
+  .top-banner {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--text);
+    backdrop-filter: blur(16px);
+  }
+  .top-banner.warn {
+    background: var(--warning-soft);
+    border-color: color-mix(in srgb, var(--warning) 34%, transparent);
+  }
+  .top-banner-close:hover { background: var(--surface-hover); color: var(--heading); }
+  .footer {
+    background: var(--sidebar-bg);
+    backdrop-filter: blur(20px) saturate(160%);
+    border-top: 1px solid var(--border);
+  }
+  .toast {
+    background: var(--toast-bg);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+    border-radius: 13px;
+    color: var(--heading);
+  }
+  .modal-backdrop {
+    background: var(--modal-backdrop);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .modal-card {
+    background: var(--card-elevated);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid var(--border-strong);
+    border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+  }
+  .activity-bar:hover { background: var(--surface-subtle); }
+  .activity-toggle-btn { background: var(--surface-subtle); border-color: var(--border); color: var(--text); }
+  .activity-toggle-btn:hover { background: var(--surface-hover); color: var(--heading); }
+  .terminal { background: var(--code-bg); border-color: var(--border); color: var(--text); }
+
+  /* Onboarding Frosted Glass Theme Sync */
+  .onboarding-overlay { background: var(--onb-bg-mesh), var(--bg); }
+  .onb-card {
+    background: var(--onb-card-bg);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border-color: color-mix(in srgb, var(--brand-color) 28%, var(--border-strong));
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.26), 0 0 0 1px var(--border);
+  }
+  .onb-mode-tabs {
+    background: var(--seg-track);
+    border-color: transparent;
+  }
+  .onb-mode-tab:hover { background: var(--surface-subtle); color: var(--heading); }
+  .onb-mode-tab.active.tab-safe {
+    background: var(--success-soft);
+    border-color: color-mix(in srgb, var(--success) 38%, transparent);
+    color: var(--success-text);
+  }
+  .onb-mode-tab.active.tab-auto {
+    background: var(--accent-soft);
+    border-color: var(--accent-border);
+    color: var(--accent-text);
+  }
+  .onb-tab-rec { background: var(--success-soft); color: var(--success-text); }
+  .onb-panel {
+    background: var(--onb-panel-bg);
+    border-color: var(--border);
+  }
+  .onb-panel.onb-panel-safe {
+    background: var(--onb-panel-safe-bg);
+    border-color: color-mix(in srgb, var(--success) 28%, transparent);
+  }
+  .onb-feature-list li { color: var(--text); }
+  .onb-feature-list li svg { color: var(--success-text); }
+  .onb-trust-footer { border-top-color: var(--divider); }
+  .onb-trust-footer .onb-trust-pill {
+    background: var(--surface-subtle);
+    border-color: var(--border);
+    color: var(--muted);
+  }
+  .onb-trust-footer .onb-trust-pill:hover { color: var(--heading); border-color: var(--border-strong); }
+  .onb-trust-pill[data-tip]::after {
+    background: var(--onb-tooltip-bg);
+    border-color: var(--border-strong);
+    color: var(--text);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+  }
+  .onb-trust-pill[data-tip]::before {
+    background: var(--onb-tooltip-bg);
+    border-color: var(--border-strong);
+  }
+  .onb-browser-opt, .browser-pill {
+    border-color: var(--border);
+    background: var(--surface-subtle);
+    color: var(--text);
+  }
+  .onb-divider { background: var(--divider); }
+  .onb-secondary { border-color: var(--border); background: var(--surface-subtle); color: var(--text); }
+  .onb-status.warn { color: var(--warning-text); }
+  .onb-field-label svg { color: var(--accent); }
+  .dc-preview-wrap { border-color: var(--border-strong); }
 </style>
 </head>
 <body class="app-loading">
@@ -2006,28 +3010,43 @@
 
     <nav class="nav-list" aria-label="Main Navigation">
       <button class="nav-item active" data-tab="dashboard" onclick="switchTab('dashboard')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        <span class="nav-squircle sq-dashboard" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        </span>
         <span data-i18n="nav_dashboard">Dashboard</span>
       </button>
       <button class="nav-item" data-tab="history" onclick="switchTab('history')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+        <span class="nav-squircle sq-history" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+        </span>
         <span data-i18n="nav_history">History</span>
       </button>
       <button class="nav-item" data-tab="settings" onclick="switchTab('settings')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+        <span class="nav-squircle sq-settings" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+        </span>
         <span data-i18n="nav_settings">Settings</span>
       </button>
-      <button class="nav-item" data-tab="account" onclick="switchTab('account')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <span data-i18n="nav_account">Account &amp; Reset</span>
-      </button>
       <button class="nav-item" data-tab="about" onclick="switchTab('about')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span class="nav-squircle sq-about" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        </span>
         <span data-i18n="nav_about">About</span>
       </button>
     </nav>
 
     <div class="sidebar-footer">
+      <div class="lang-label" data-i18n="theme_label">Appearance</div>
+      <div class="segmented theme-segmented" role="group" aria-label="Theme Switcher">
+        <button class="seg-btn active" id="btn-theme-dark" onclick="setTheme('dark')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <span data-i18n="theme_dark">Dark</span>
+        </button>
+        <button class="seg-btn" id="btn-theme-light" onclick="setTheme('light')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="7.05" y2="16.95"/><line x1="16.95" y1="7.05" x2="19.07" y2="4.93"/></svg>
+          <span data-i18n="theme_light">Light</span>
+        </button>
+      </div>
       <div class="lang-label" data-i18n="lang_label">Language</div>
       <div class="segmented" role="group" aria-label="Language Switcher">
         <button class="seg-btn active" id="btn-lang-en" onclick="setLanguage('en')">EN</button>
@@ -2039,6 +3058,19 @@
   <!-- Main Content + Sticky Footer -->
   <div class="main-wrap">
     <main class="content-scroll">
+      <div class="top-banner hidden" id="update-banner">
+        <div id="update-banner-text"></div>
+        <div class="top-banner-actions">
+          <button class="btn btn-primary btn-sm" id="btn-banner-update" onclick="handleInstallUpdate()">Update Now</button>
+          <button class="top-banner-close" onclick="dismissBanner('update-banner')" title="Dismiss">×</button>
+        </div>
+      </div>
+      <div class="top-banner warn hidden" id="risky-loc-banner">
+        <div id="risky-loc-text"></div>
+        <div class="top-banner-actions">
+          <button class="top-banner-close" onclick="dismissBanner('risky-loc-banner')" title="Dismiss">×</button>
+        </div>
+      </div>
       <!-- 1. DASHBOARD -->
       <section class="page active" id="page-dashboard">
         <div class="page-header">
@@ -2046,34 +3078,46 @@
           <p class="page-sub" data-i18n="page_dashboard_sub">Monitor live Epic Games Store freebies and claim on demand.</p>
         </div>
 
-        <!-- Hero Card -->
+        <!-- Split Hero Card -->
         <div class="card card-hero">
-          <div class="card-title-row">
-            <div class="card-title">
-              <span class="card-icon-badge badge-blue" aria-hidden="true">
+          <div class="hero-status-grid">
+            <!-- Left Block: Epic Account Status -->
+            <div class="hero-status-block">
+              <span class="hero-avatar" id="dash-account-avatar" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
               </span>
-              <span data-i18n="card_account">Epic Games Account</span>
+              <div class="hero-block-meta">
+                <span class="hero-block-label" data-i18n="hero_account_label">Epic Account</span>
+                <span class="pill pill-warning" id="dash-login-pill">
+                  <span class="dot"></span>
+                  <span id="dash-login-text">Not signed in</span>
+                </span>
+              </div>
             </div>
-            <span class="pill pill-warning" id="dash-login-pill">
-              <span class="dot"></span>
-              <span id="dash-login-text">Not signed in</span>
-            </span>
+            <!-- Right Block: Active Mode Badge -->
+            <div class="hero-status-block mode-block">
+              <span class="hero-avatar mode-auto" id="dash-mode-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </span>
+              <div class="hero-block-meta">
+                <span class="hero-block-label" data-i18n="hero_mode_label">Active Mode</span>
+                <span class="pill pill-accent" id="dash-mode-pill">
+                  <span class="dot"></span>
+                  <span id="dash-mode-text">Auto-Claim</span>
+                </span>
+              </div>
+            </div>
           </div>
           <p class="card-desc" id="dash-hero-desc">Sign in once using your own browser so Auto-Claim can claim free games for you.</p>
-          <div class="btn-row">
+          <div class="btn-row hero-actions">
             <button class="btn btn-primary" id="btn-check-now" onclick="handleCheckNow()">
               <span class="spinner"></span>
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
               <span id="btn-check-now-text" data-i18n="btn_check_now">Check &amp; Claim Now</span>
             </button>
-            <button class="btn hidden" id="btn-dash-open-store" onclick="openExternal('https://store.epicgames.com/free-games')">
-              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-              <span data-i18n="btn_open_store">Open Free Games Store</span>
-            </button>
-            <button class="btn hidden" id="btn-dash-switch-mode" onclick="reopenOnboarding('auto')">
-              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-              <span data-i18n="btn_switch_mode_login">Switch Mode / Sign In</span>
+            <button class="btn hidden" id="btn-dash-switch-mode" onclick="handleQuickSwitchMode()">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+              <span id="btn-dash-switch-mode-text" data-i18n="btn_switch_mode_login">Switch Mode / Sign In</span>
             </button>
             <button class="btn" id="btn-dash-signin" onclick="handleSignIn()">
               <span class="spinner"></span>
@@ -2084,6 +3128,41 @@
               <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
               <span data-i18n="btn_logout">Switch Account / Logout</span>
             </button>
+            <button class="btn btn-store-link hidden" id="btn-dash-open-store" onclick="openExternal('https://store.epicgames.com/free-games')">
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              <span data-i18n="btn_open_store">Open Free Games Store</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Compact Clickable 3-KPI Strip -->
+        <div class="kpi-grid" id="kpi-grid">
+          <div class="kpi-card kpi-clickable" role="button" tabindex="0" onclick="switchTab('history')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchTab('history');}">
+            <div class="kpi-top">
+              <span data-i18n="kpi_claimed">Claimed Games</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <div class="kpi-val-row">
+              <div class="kpi-val" id="kpi-claimed-val">0</div>
+              <span class="kpi-arrow" aria-hidden="true">→</span>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span data-i18n="kpi_last_checked">Last Checked</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+            </div>
+            <div class="kpi-val compact" id="kpi-last-val">Never</div>
+          </div>
+          <div class="kpi-card kpi-clickable" role="button" tabindex="0" onclick="switchTab('settings')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchTab('settings');}">
+            <div class="kpi-top">
+              <span data-i18n="kpi_schedule">Auto Schedule</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </div>
+            <div class="kpi-val-row">
+              <div class="kpi-val compact" id="kpi-sched-val">On logon</div>
+              <span class="kpi-arrow" aria-hidden="true">→</span>
+            </div>
           </div>
         </div>
 
@@ -2119,51 +3198,19 @@
           </div>
           <div id="upcoming-games-container" class="games-grid"></div>
         </div>
-
-        <!-- 3 KPI Stat Cards -->
-        <div class="kpi-grid">
-          <div class="kpi-card">
-            <div class="kpi-top">
-              <span data-i18n="kpi_claimed">Claimed Games</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-            </div>
-            <div class="kpi-val" id="kpi-claimed-val">0</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-top">
-              <span data-i18n="kpi_last_checked">Last Checked</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
-            </div>
-            <div class="kpi-val compact" id="kpi-last-val">Never</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-top">
-              <span data-i18n="kpi_schedule">Auto Schedule</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            </div>
-            <div class="kpi-val compact" id="kpi-sched-val">On logon</div>
-          </div>
-        </div>
-
-        <!-- Live Activity Log -->
-        <div class="card">
-          <div class="card-title-row">
-            <div class="card-title">
-              <span class="card-icon-badge badge-cyan" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-              </span>
-              <span data-i18n="activity_title">Live Activity Log</span>
-            </div>
-          </div>
-          <div class="terminal" id="activity-log"></div>
-        </div>
       </section>
 
       <!-- 2. HISTORY -->
       <section class="page" id="page-history">
-        <div class="page-header">
-          <h1 class="page-title" data-i18n="page_history_title">Claimed History</h1>
-          <p class="page-sub" data-i18n="page_history_sub">Games claimed or tracked locally on this PC.</p>
+        <div class="page-header page-header-row">
+          <div>
+            <h1 class="page-title" data-i18n="page_history_title">Claimed History</h1>
+            <p class="page-sub" data-i18n="page_history_sub">Games claimed or tracked locally on this PC.</p>
+          </div>
+          <div class="hist-summary-pills">
+            <span class="pill pill-success" id="hist-claimed-pill">Claimed: 0</span>
+            <span class="pill pill-accent" id="hist-total-saved">Total Saved: —</span>
+          </div>
         </div>
 
         <div class="toolbar">
@@ -2198,26 +3245,40 @@
 
       <!-- 3. SETTINGS -->
       <section class="page" id="page-settings">
-        <div class="page-header">
-          <h1 class="page-title" data-i18n="page_settings_title">Settings</h1>
-          <p class="page-sub" data-i18n="page_settings_sub">Configure browser, notifications, and automatic schedule.</p>
-        </div>
-
-        <!-- First-Run Banner -->
-        <div class="first-run-banner" id="first-run-banner">
+        <div class="page-header page-header-row">
           <div>
-            <div style="font-weight:700;color:var(--heading);font-size:14px" data-i18n="first_run_title">Welcome! Complete First-Time Setup</div>
-            <div style="color:var(--muted);font-size:12.5px;margin-top:2px" data-i18n="first_run_sub">Sign in to Epic Games (or choose Notify-Only), review your settings, and click Save.</div>
+            <h1 class="page-title" data-i18n="page_settings_title">Settings</h1>
+            <p class="page-sub" data-i18n="page_settings_sub">Configure browser, notifications, and automatic schedule.</p>
           </div>
-          <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
-            <span class="pill pill-success hidden" id="first-run-signed-pill"><span class="dot"></span><span data-i18n="login_signed_in">Signed in</span></span>
-            <button class="btn btn-primary btn-sm" id="first-run-signin-btn" onclick="handleSignIn()">
-              <span data-i18n="btn_sign_in">Sign in to Epic Games</span>
-            </button>
+          <span class="pill pill-neutral autosave-pill" id="settings-autosave-pill" aria-live="polite"></span>
+        </div>
+
+        <!-- Epic Games Account -->
+        <div class="card" id="settings-account-card">
+          <div class="card-title-row">
+            <div class="card-title">
+              <span class="card-icon-badge badge-emerald" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+              </span>
+              <span data-i18n="card_account">Epic Games Account</span>
+            </div>
+            <span class="pill pill-success" data-i18n="pill_zero_pw">Zero Password Storage</span>
+          </div>
+          <div class="settings-account-row">
+            <span class="pill pill-warning" id="settings-login-pill"><span class="dot"></span><span id="settings-login-text" data-i18n="login_not_signed_in">Not signed in</span></span>
+            <div style="display:flex;align-items:center;gap:8px">
+              <button class="btn btn-primary btn-sm" id="btn-settings-signin" onclick="handleSignIn()">
+                <span class="spinner"></span>
+                <span data-i18n="btn_sign_in">Sign in to Epic Games</span>
+              </button>
+              <button class="btn btn-sm hidden" id="btn-settings-logout" onclick="confirmLogout()">
+                <span data-i18n="btn_logout">Switch Account / Logout</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        <!-- General & Browser -->
+        <!-- General -->
         <div class="card">
           <div class="card-title-row">
             <div class="card-title">
@@ -2234,13 +3295,13 @@
               <div class="form-hint" data-i18n="hint_mode">Notify &amp; open the Epic claim page (ToS-safe), or use automated claiming.</div>
             </div>
             <div class="segmented" style="width:310px">
-              <button class="seg-btn" id="mode-notify" onclick="setMode('notify_only')" data-i18n="mode_notify">Notify &amp; Open (Safe)</button>
-              <button class="seg-btn active" id="mode-auto" onclick="setMode('auto_claim')" data-i18n="mode_auto">Auto-Claim</button>
+              <button class="seg-btn" id="mode-notify" onclick="setMode('notify_only', true)" data-i18n="mode_notify">Notify &amp; Open (Safe)</button>
+              <button class="seg-btn active" id="mode-auto" onclick="setMode('auto_claim', true)" data-i18n="mode_auto">Auto-Claim</button>
             </div>
           </div>
 
           <div class="card-warning hidden" id="tos-warning-box" style="margin-bottom:10px">
-            <div style="color:#FBBF24;font-size:12.5px;line-height:1.5" data-i18n="tos_auto_warn">
+            <div style="color:var(--warning-text);font-size:12.5px;line-height:1.5" data-i18n="tos_auto_warn">
               ToS Notice: Automated checkout may violate Epic Games' Terms of Service. Use Auto-Claim at your own risk, or switch to Notify &amp; Open (Safe) for 100% ToS compliance.
             </div>
           </div>
@@ -2259,27 +3320,6 @@
           </div>
 
           <div id="auto-claim-only-settings">
-            <div class="form-row" style="flex-direction:column;align-items:stretch;gap:6px">
-              <div class="form-label" data-i18n="lbl_browser">Browser Executable</div>
-              <div class="input-group" style="margin-top:2px">
-                <span class="browser-icon-badge" id="sel-browser-icon" aria-hidden="true"></span>
-                <select class="select" id="sel-browser" onchange="syncBrowserSelection(this.value)"></select>
-                <button class="btn btn-sm" onclick="handleBrowseBrowser()" data-i18n="btn_browse">Browse...</button>
-              </div>
-              <div class="browser-custom-path hidden" id="sel-browser-custom-path"></div>
-            </div>
-
-            <div class="form-row">
-              <div class="form-label-group">
-                <div class="form-label" data-i18n="lbl_hide_window">Hide browser window off-screen</div>
-                <div class="form-hint" data-i18n="hint_hide_window">Runs the claiming browser quietly without stealing focus.</div>
-              </div>
-              <label class="switch">
-                <input type="checkbox" id="chk-hide-window" checked />
-                <span class="slider"></span>
-              </label>
-            </div>
-
             <div class="form-row">
               <div class="form-label-group">
                 <div class="form-label" data-i18n="lbl_capture_ss">Save &amp; attach proof screenshots</div>
@@ -2319,7 +3359,7 @@
           </div>
 
           <div class="card-warning hidden" id="toast-warning-box">
-            <div style="color:#FBBF24;font-size:12.5px;font-weight:500" data-i18n="toast_off_warn">
+            <div style="color:var(--warning-text);font-size:12.5px;font-weight:500" data-i18n="toast_off_warn">
               Windows notifications are currently turned OFF in your OS settings.
             </div>
             <button class="btn btn-sm" onclick="callApi('open_win_notifications')" data-i18n="btn_win_settings">Open Windows Settings</button>
@@ -2356,7 +3396,8 @@
                   <svg id="eye-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
                 </button>
               </div>
-              <button class="btn btn-sm" id="btn-test-notify" onclick="handleTestNotify()" disabled data-i18n="btn_test_discord">Test Discord</button>
+              <button type="button" class="btn btn-sm btn-discord-save" id="btn-save-discord" onclick="handleSaveDiscord()" data-i18n="btn_save_discord">Save</button>
+              <button type="button" class="btn btn-sm" id="btn-test-notify" onclick="handleTestNotify()" disabled data-i18n="btn_test_discord">Test Discord</button>
             </div>
           </div>
 
@@ -2375,7 +3416,7 @@
           </div>
         </div>
 
-        <!-- Schedule & Shortcuts -->
+        <!-- Schedule & Updates -->
         <div class="card">
           <div class="card-title-row">
             <div class="card-title">
@@ -2421,83 +3462,90 @@
 
           <div class="form-row">
             <div class="form-label-group">
-              <div class="form-label" data-i18n="lbl_shortcuts">Windows Start Menu Shortcuts</div>
-              <div class="form-hint" data-i18n="hint_shortcuts">Adds quick shortcuts in your Start Menu folder.</div>
+              <div class="form-label" data-i18n="lbl_auto_update">Auto-Check for Updates</div>
+              <div class="form-hint" data-i18n="hint_auto_update">Checks GitHub Releases on startup and once daily in Tray (SHA-256 verified before install).</div>
             </div>
             <label class="switch">
-              <input type="checkbox" id="chk-shortcuts" checked />
+              <input type="checkbox" id="chk-auto-update" checked />
               <span class="slider"></span>
             </label>
           </div>
         </div>
+
+        <!-- Collapsible Advanced & Reset -->
+        <div class="card adv-card" id="settings-advanced-card">
+          <button type="button" class="adv-toggle" id="btn-toggle-advanced" onclick="toggleAdvancedSettings()" aria-expanded="false">
+            <div class="adv-toggle-meta">
+              <span class="adv-toggle-title" data-i18n="advanced_title">Advanced &amp; Reset</span>
+              <span class="adv-toggle-sub" data-i18n="advanced_sub">Browser executable, Start Menu shortcuts, privacy endpoints, and full reset.</span>
+            </div>
+            <span class="adv-chevron" aria-hidden="true">▾</span>
+          </button>
+          <div class="adv-collapse" id="settings-advanced-collapse">
+            <div class="adv-collapse-inner">
+              <div class="adv-body">
+                <div id="adv-browser-group">
+                  <div class="form-row" style="flex-direction:column;align-items:stretch;gap:6px">
+                    <div class="form-label" data-i18n="lbl_browser">Browser Executable</div>
+                    <div class="input-group" style="margin-top:2px">
+                      <span class="browser-icon-badge" id="sel-browser-icon" aria-hidden="true"></span>
+                      <select class="select" id="sel-browser" onchange="syncBrowserSelection(this.value)"></select>
+                      <button type="button" class="btn btn-sm" onclick="handleBrowseBrowser()" data-i18n="btn_browse">Browse...</button>
+                    </div>
+                    <div class="browser-custom-path hidden" id="sel-browser-custom-path"></div>
+                  </div>
+
+                  <div class="form-row">
+                    <div class="form-label-group">
+                      <div class="form-label" data-i18n="lbl_hide_window">Hide browser window off-screen</div>
+                      <div class="form-hint" data-i18n="hint_hide_window">Runs the claiming browser quietly without stealing focus.</div>
+                    </div>
+                    <label class="switch">
+                      <input type="checkbox" id="chk-hide-window" checked />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-label-group">
+                    <div class="form-label" data-i18n="lbl_shortcuts">Windows Start Menu Shortcuts</div>
+                    <div class="form-hint" data-i18n="hint_shortcuts">Adds quick shortcuts in your Start Menu folder.</div>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="chk-shortcuts" checked />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+
+                <div style="margin-top:4px;font-size:12.5px;color:var(--muted)" data-i18n="privacy_profile_lbl">Isolated Browser Profile Path:</div>
+                <div class="code-box">
+                  <span id="profile-path-text">%USERPROFILE%\.epic_auto_claim_profile</span>
+                  <button type="button" class="btn btn-sm" onclick="copyProfilePath()" data-i18n="btn_copy">Copy</button>
+                </div>
+
+                <div style="font-size:12.5px;color:var(--muted)" data-i18n="privacy_network_lbl">Allowed Network Endpoints (No Telemetry):</div>
+                <div class="pill-list">
+                  <span class="pill pill-accent">store-site-backend-static.ak.epicgames.com</span>
+                  <span class="pill pill-accent">store.epicgames.com</span>
+                  <span class="pill pill-neutral">discord.com/api/webhooks (optional)</span>
+                  <span class="pill pill-neutral" data-i18n="network_github_optout">api.github.com (opt-out update check)</span>
+                </div>
+
+                <div class="adv-danger-zone">
+                  <div>
+                    <div class="adv-danger-title" data-i18n="card_danger">Danger Zone</div>
+                    <div class="adv-danger-desc" data-i18n="danger_desc">Deletes config, claim history, isolated browser profile, Windows Task Scheduler job, and Start Menu shortcuts.</div>
+                  </div>
+                  <button type="button" class="btn btn-danger btn-sm" onclick="confirmResetAll()" data-i18n="btn_reset">Reset All &amp; Uninstall</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
-      <!-- 4. ACCOUNT & RESET -->
-      <section class="page" id="page-account">
-        <div class="page-header">
-          <h1 class="page-title" data-i18n="page_account_title">Account &amp; Reset</h1>
-          <p class="page-sub" data-i18n="page_account_sub">Local privacy guarantees, account switching, and full uninstall.</p>
-        </div>
-
-        <div class="card">
-          <div class="card-title-row">
-            <div class="card-title">
-              <span class="card-icon-badge badge-emerald" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
-              </span>
-              <span data-i18n="card_privacy">Privacy &amp; Local Security</span>
-            </div>
-            <span class="pill pill-success" data-i18n="pill_zero_pw">Zero Password Storage</span>
-          </div>
-          <div style="font-size:12.5px;color:var(--muted)" data-i18n="privacy_profile_lbl">Isolated Browser Profile Path:</div>
-          <div class="code-box">
-            <span id="profile-path-text">%USERPROFILE%\.epic_auto_claim_profile</span>
-            <button class="btn btn-sm" onclick="copyProfilePath()" data-i18n="btn_copy">Copy</button>
-          </div>
-          <div style="font-size:12.5px;color:var(--muted)" data-i18n="privacy_network_lbl">Allowed Network Endpoints (No Telemetry):</div>
-          <div class="pill-list">
-            <span class="pill pill-accent">store-site-backend-static.ak.epicgames.com</span>
-            <span class="pill pill-accent">store.epicgames.com</span>
-            <span class="pill pill-neutral">discord.com/api/webhooks (optional)</span>
-            <span class="pill pill-neutral">api.github.com (manual update check)</span>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-title-row">
-            <div class="card-title">
-              <span class="card-icon-badge badge-blue" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-              </span>
-              <span data-i18n="card_switch_account">Switch Epic Games Account</span>
-            </div>
-          </div>
-          <p class="card-desc" data-i18n="switch_account_desc">Sign in with your browser or clear the isolated session cookies to switch accounts.</p>
-          <div class="btn-row">
-            <button class="btn btn-primary" onclick="handleSignIn()">
-              <span data-i18n="btn_sign_in">Sign in to Epic Games</span>
-            </button>
-            <button class="btn" onclick="confirmLogout()">
-              <span data-i18n="btn_logout">Switch Account / Logout</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="card card-danger">
-          <div class="card-title-row">
-            <div class="card-title" style="color:#FCA5A5">
-              <span class="card-icon-badge badge-crimson" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-              </span>
-              <span data-i18n="card_danger">Danger Zone</span>
-            </div>
-          </div>
-          <p class="card-desc" data-i18n="danger_desc">Deletes config, claim history, isolated browser profile, Windows Task Scheduler job, and Start Menu shortcuts.</p>
-          <button class="btn btn-danger" onclick="confirmResetAll()" data-i18n="btn_reset">Reset All &amp; Uninstall</button>
-        </div>
-      </section>
-
-      <!-- 5. ABOUT -->
+      <!-- 4. ABOUT -->
       <section class="page" id="page-about">
         <div class="page-header">
           <h1 class="page-title" data-i18n="page_about_title">About</h1>
@@ -2529,7 +3577,7 @@
             <div>
               <div style="font-size:19px;font-weight:700;color:var(--heading)">Epic Games Auto-Claimer</div>
               <div class="pill-list" style="margin-top:6px">
-                <span class="pill pill-accent" id="about-ver-pill">v1.2.5</span>
+                <span class="pill pill-accent" id="about-ver-pill">v1.3.0</span>
                 <span class="pill pill-success" id="about-lic-pill">MIT License</span>
                 <span class="pill pill-neutral" data-i18n="pill_local">100% Local</span>
               </div>
@@ -2607,8 +3655,8 @@
       </section>
     </main>
 
-    <!-- Sticky Footer -->
-    <footer class="footer">
+    <!-- Sticky Footer (auto-hidden unless first-run or settings changed) -->
+    <footer class="footer hidden" id="sticky-footer">
       <div class="footer-status" id="footer-status">
         <span class="pill pill-neutral" id="footer-pill">Ready</span>
       </div>
@@ -2636,8 +3684,8 @@
       <span class="onb-top-meta">Open Source • Windows 10/11</span>
       <div style="display:flex;align-items:center;gap:8px">
         <div class="segmented onb-lang-inline" role="group" aria-label="Language">
-          <button class="seg-btn active" id="onb-lang-en" onclick="setLanguage('en')">EN</button>
-          <button class="seg-btn" id="onb-lang-th" onclick="setLanguage('th')">ไทย</button>
+          <button class="seg-btn active" id="onb-lang-en" onclick="setLanguage('en', false)">EN</button>
+          <button class="seg-btn" id="onb-lang-th" onclick="setLanguage('th', false)">ไทย</button>
         </div>
         <button type="button" class="btn btn-sm hidden" id="btn-onb-close" onclick="hideOnboardingOverlay()" title="Close" style="padding:5px 9px;min-width:0;line-height:1">✕</button>
       </div>
@@ -2774,6 +3822,9 @@ const I18N = {
     nav_account: "Account & Reset",
     nav_about: "About",
     lang_label: "Language",
+    theme_label: "Appearance",
+    theme_dark: "Dark",
+    theme_light: "Light",
     page_dashboard_title: "Dashboard",
     page_dashboard_sub: "Monitor live Epic Games Store freebies and claim on demand.",
     page_history_title: "Claimed History",
@@ -2785,18 +3836,25 @@ const I18N = {
     page_about_title: "About",
     page_about_sub: "Open-source project info, local privacy guarantees, and credits.",
     card_account: "Epic Games Account",
+    hero_account_label: "Epic Account",
+    hero_mode_label: "Active Mode",
+    mode_badge_safe: "Safe Mode",
+    mode_badge_auto: "Auto-Claim",
     card_free_games: "Live Free Games",
     card_upcoming_games: "Coming Next Week",
     login_signed_in: "Signed in",
     login_not_signed_in: "Not signed in",
     login_safe_mode: "Safe Mode (No Login)",
-    hero_desc_signed_in: "Your local browser session is active. Ready to auto-claim weekly free games.",
+    hero_desc_signed_in: "Signed in and ready — Auto-Claim will automatically add weekly free games to your library.",
     hero_desc_not_signed_in: "Sign in once using your own browser so Auto-Claim can claim free games for you.",
     hero_desc_safe_mode: "100% ToS-safe mode active. Checks weekly free games with zero login — click any alert or game card to claim in your browser.",
     btn_check_now: "Check & Claim Now",
     btn_check_safe: "Check Free Games Now",
     btn_open_store: "Open Free Games Store",
     btn_switch_mode_login: "Switch Mode / Sign In",
+    btn_switch_mode_only: "Switch Mode",
+    switched_to_safe: "Switched to Safe Mode (saved)",
+    switched_to_auto: "Switched to Auto-Claim Mode (saved)",
     btn_sign_in: "Sign in to Epic Games",
     btn_sign_in_with: "Sign in with {browser}",
     btn_refresh: "Refresh",
@@ -2829,6 +3887,8 @@ const I18N = {
     never: "Never",
     activity_title: "Live Activity Log",
     activity_ready: "Ready. Click 'Check & Claim Now' to scan the Epic Games Store.",
+    activity_show: "Show ▾",
+    activity_hide: "Hide ▴",
     hist_search_placeholder: "Search games...",
     hist_col_status: "Status",
     hist_col_game: "Game Title",
@@ -2951,6 +4011,27 @@ const I18N = {
     onb_tos_note: "May violate Epic Games' Terms of Service — use at your own risk.",
     save_guard_hint: "Sign in to Epic Games first to enable Auto-Claim",
     save_guard_action: "Sign in",
+    lbl_auto_update: "Auto-Check for Updates",
+    hint_auto_update: "Checks GitHub Releases on startup and once daily in Tray (SHA-256 verified before install).",
+    update_banner_msg: "New version {latest} is available — update safely in 1 click (SHA-256 verified).",
+    btn_update_now: "Update Now",
+    update_installing: "Downloading & verifying SHA-256...",
+    update_started: "Update verified! Installing and restarting...",
+    risky_loc_msg: "Running Portable from Downloads/Temp. Move this folder to a permanent path (or use EpicAutoClaim-Setup.exe) so clearing Downloads won't stop the app.",
+    countdown_left: "{time} left",
+    countdown_ended: "Ending soon",
+    btn_copy_link: "Copy link",
+    link_copied: "Store link copied!",
+    autosave_saving: "Saving...",
+    autosave_saved: "Saved ✓",
+    autosave_error: "Save failed",
+    btn_save_discord: "Save",
+    advanced_title: "Advanced & Reset",
+    advanced_sub: "Browser executable, Start Menu shortcuts, privacy endpoints, and full reset.",
+    hist_claimed_pill: "Claimed: {count}",
+    hist_total_saved_lbl: "Total Saved: {amount}",
+    hist_total_saved_none: "Total Saved: —",
+    network_github_optout: "api.github.com (opt-out update check)",
   },
   th: {
     brand_title: "Epic Auto-Claim",
@@ -2960,6 +4041,9 @@ const I18N = {
     nav_account: "บัญชี & รีเซ็ต",
     nav_about: "เกี่ยวกับ",
     lang_label: "ภาษา / Language",
+    theme_label: "โหมดสี",
+    theme_dark: "มืด",
+    theme_light: "สว่าง",
     page_dashboard_title: "แดชบอร์ด",
     page_dashboard_sub: "ติดตามเกมแจกฟรี Epic Games Store แบบเรียลไทม์และกดรับได้ทันที",
     page_history_title: "ประวัติการรับเกม",
@@ -2971,18 +4055,25 @@ const I18N = {
     page_about_title: "เกี่ยวกับ",
     page_about_sub: "ข้อมูลโปรเจกต์โอเพนซอร์ส ความเป็นส่วนตัว และเครดิตผู้พัฒนา",
     card_account: "บัญชี Epic Games",
+    hero_account_label: "บัญชี Epic Games",
+    hero_mode_label: "โหมดการทำงาน",
+    mode_badge_safe: "โหมดปลอดภัย",
+    mode_badge_auto: "รับเกมอัตโนมัติ",
     card_free_games: "เกมแจกฟรีตอนนี้",
     card_upcoming_games: "เกมฟรีสัปดาห์หน้า",
-    login_signed_in: "เข้าสู่ระบบแล้ว",
-    login_not_signed_in: "ยังไม่ได้เข้าสู่ระบบ",
+    login_signed_in: "เชื่อมต่อแล้ว",
+    login_not_signed_in: "ยังไม่ได้ล็อกอิน",
     login_safe_mode: "โหมดปลอดภัย (ไม่ต้องล็อกอิน)",
-    hero_desc_signed_in: "เซสชันเบราว์เซอร์พร้อมใช้งาน ระบบสามารถกดรับเกมฟรีประจำสัปดาห์ให้อัตโนมัติ",
+    hero_desc_signed_in: "พร้อมใช้งานแล้ว — ระบบจะกดรับเกมฟรีประจำสัปดาห์เข้าคลัง Epic ให้อัตโนมัติ",
     hero_desc_not_signed_in: "เข้าสู่ระบบครั้งเดียวผ่านเบราว์เซอร์ของคุณ เพื่อให้ระบบกดรับเกมฟรีให้อัตโนมัติ",
     hero_desc_safe_mode: "เปิดใช้งานโหมดปลอดภัย 100% ตรวจเกมแจกฟรีโดยไม่ต้องล็อกอิน — คลิกที่การแจ้งเตือนหรือการ์ดเกมเพื่อเปิดหน้ากดรับบนเว็บ Epic ได้ทันที",
     btn_check_now: "ตรวจสอบและกดรับเกมทันที",
     btn_check_safe: "ตรวจสอบเกมฟรีตอนนี้",
     btn_open_store: "เปิดหน้าเกมฟรี Epic",
     btn_switch_mode_login: "สลับโหมด / ล็อกอิน",
+    btn_switch_mode_only: "สลับโหมด",
+    switched_to_safe: "สลับเป็น โหมดปลอดภัย แล้ว (บันทึกอัตโนมัติ)",
+    switched_to_auto: "สลับเป็น กดรับอัตโนมัติ แล้ว (บันทึกอัตโนมัติ)",
     btn_sign_in: "เข้าสู่ระบบ Epic Games",
     btn_sign_in_with: "เข้าสู่ระบบผ่าน {browser}",
     btn_refresh: "รีเฟรช",
@@ -3015,6 +4106,8 @@ const I18N = {
     never: "ยังไม่เคยตรวจ",
     activity_title: "บันทึกการทำงาน",
     activity_ready: "พร้อมทำงาน กด 'ตรวจสอบและกดรับเกมทันที' เพื่อสแกน Epic Games Store",
+    activity_show: "ดูบันทึก ▾",
+    activity_hide: "ซ่อน ▴",
     hist_search_placeholder: "ค้นหาชื่อเกม...",
     hist_col_status: "สถานะ",
     hist_col_game: "ชื่อเกม",
@@ -3137,11 +4230,33 @@ const I18N = {
     onb_tos_note: "อาจขัดต่อเงื่อนไข (ToS) ของ Epic — ใช้โดยรับความเสี่ยงเอง",
     save_guard_hint: "กรุณาเข้าสู่ระบบ Epic Games ก่อนบันทึกโหมดรับอัตโนมัติ",
     save_guard_action: "เข้าสู่ระบบ",
+    lbl_auto_update: "ตรวจสอบอัปเดตอัตโนมัติ",
+    hint_auto_update: "เช็กเวอร์ชันใหม่จาก GitHub ตอนเปิดแอปและวันละครั้งใน Tray (ตรวจ SHA-256 ก่อนติดตั้งเสมอ)",
+    update_banner_msg: "มีเวอร์ชันใหม่ {latest} พร้อมให้ติดตั้งแล้ว — กดอัปเดตใน 1 คลิก (ตรวจ SHA-256 อัตโนมัติ)",
+    btn_update_now: "อัปเดตเลย",
+    update_installing: "กำลังโหลดและตรวจ SHA-256...",
+    update_started: "ตรวจ SHA-256 ผ่านแล้ว! กำลังติดตั้งและรีสตาร์ทแอป...",
+    risky_loc_msg: "คุณกำลังรันไฟล์จากโฟลเดอร์ Downloads/Temp แนะนำย้ายไปโฟลเดอร์ถาวรหรือใช้ตัวติดตั้ง EpicAutoClaim-Setup.exe เพื่อกันเผลอลบไฟล์",
+    countdown_left: "เหลือ {time}",
+    countdown_ended: "ใกล้หมดเขต",
+    btn_copy_link: "คัดลอกลิงก์",
+    link_copied: "คัดลอกลิงก์เกมแล้ว!",
+    autosave_saving: "กำลังบันทึก...",
+    autosave_saved: "บันทึกแล้ว ✓",
+    autosave_error: "บันทึกไม่สำเร็จ",
+    btn_save_discord: "บันทึก",
+    advanced_title: "ตัวเลือกขั้นสูง & รีเซ็ตข้อมูล",
+    advanced_sub: "เลือกเบราว์เซอร์ ทางลัด Start Menu ปลายทางเครือข่าย และรีเซ็ตข้อมูลทั้งหมด",
+    hist_claimed_pill: "รับแล้ว {count} เกม",
+    hist_total_saved_lbl: "ประหยัดไปแล้ว {amount}",
+    hist_total_saved_none: "ประหยัดไปแล้ว —",
+    network_github_optout: "api.github.com (ตรวจอัปเดต — ปิดได้)",
   }
 };
 
 const state = {
   lang: 'en',
+  theme: 'dark',
   mode: 'auto_claim',
   firstRun: false,
   signedIn: false,
@@ -3151,14 +4266,21 @@ const state = {
   busy: false,
   history: [],
   browsers: [],
-  app: { version: '1.2.4', author: '', github_url: '', license: 'MIT License' },
+  app: { version: '1.3.0', author: '', github_url: '', license: 'MIT License', is_installed: false, risky_location: false },
   updateResult: null,
+  savedSnapshot: '',
   profileDir: '',
   lastChecked: '',
   claimedCount: 0,
+  totalSaved: '',
   schedule: { enabled: true, mode: 'logon_only', time: '10:00', interval_hours: 6 },
   freeGamesCache: null,
   modalAction: null,
+  activityLogOpen: false,
+  advancedOpen: false,
+  initialized: false,
+  autoSaveTimer: null,
+  autoSavePillTimer: null,
 };
 
 function t(key) {
@@ -3178,27 +4300,36 @@ async function callApi(method, ...args) {
   return await window.pywebview.api[method](...args);
 }
 
-function showToast(msg, kind = 'info') {
+function showToast(msg, kind = 'info', opts = {}) {
   const stack = document.getElementById('toast-stack');
+  if (!stack) return;
+  const key = opts && opts.key ? String(opts.key) : '';
+  if (key) {
+    stack.querySelectorAll(`.toast[data-toast-key="${key}"]`).forEach(n => n.remove());
+  }
   const el = document.createElement('div');
   el.className = 'toast ' + kind;
+  if (key) el.dataset.toastKey = key;
   el.textContent = msg;
   stack.appendChild(el);
+  const duration = (opts && opts.duration) ? opts.duration : 3400;
   setTimeout(() => {
     el.style.opacity = '0';
     el.style.transition = 'opacity 0.25s ease';
     setTimeout(() => el.remove(), 260);
-  }, 3400);
+  }, duration);
 }
 
 function setFooterStatus(text, kind = 'neutral') {
   const pill = document.getElementById('footer-pill');
+  if (!pill) return;
   pill.className = 'pill pill-' + kind;
   pill.textContent = text;
 }
 
 function appendLog(msg, level = 'info') {
   const box = document.getElementById('activity-log');
+  if (!box) return;
   const now = new Date();
   const ts = now.toTimeString().slice(0, 8);
   const line = document.createElement('div');
@@ -3206,9 +4337,34 @@ function appendLog(msg, level = 'info') {
   line.innerHTML = `<span class="log-ts">[${ts}]</span><span>${escapeHtml(msg)}</span>`;
   box.appendChild(line);
   box.scrollTop = box.scrollHeight;
+  const preview = document.getElementById('activity-log-preview');
+  if (preview) {
+    preview.className = 'activity-preview log-' + level;
+    preview.textContent = `[${ts}] ${msg}`;
+  }
+}
+
+function updateActivityToggleUI() {
+  const collapse = document.getElementById('activity-log-collapse');
+  const btn = document.getElementById('btn-toggle-activity-log');
+  if (collapse) collapse.classList.toggle('open', !!state.activityLogOpen);
+  if (btn) btn.textContent = state.activityLogOpen ? t('activity_hide') : t('activity_show');
+}
+
+function toggleActivityLog() {
+  state.activityLogOpen = !state.activityLogOpen;
+  updateActivityToggleUI();
 }
 
 function switchTab(tab) {
+  if (tab === 'account') {
+    switchTab('settings');
+    requestAnimationFrame(() => {
+      const card = document.getElementById('settings-account-card');
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return;
+  }
   document.querySelectorAll('.nav-item').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.tab === tab);
   });
@@ -3217,7 +4373,40 @@ function switchTab(tab) {
   });
 }
 
-function setLanguage(lang) {
+function toggleAdvancedSettings() {
+  state.advancedOpen = !state.advancedOpen;
+  const card = document.getElementById('settings-advanced-card');
+  const btn = document.getElementById('btn-toggle-advanced');
+  if (card) card.classList.toggle('open', state.advancedOpen);
+  if (btn) btn.setAttribute('aria-expanded', state.advancedOpen ? 'true' : 'false');
+}
+
+function setAutoSavePill(text, kind = 'success', autoHideMs = 1600) {
+  const pill = document.getElementById('settings-autosave-pill');
+  if (!pill) return;
+  pill.className = 'pill pill-' + kind + ' autosave-pill show';
+  pill.textContent = text;
+  clearTimeout(state.autoSavePillTimer);
+  if (autoHideMs > 0) {
+    state.autoSavePillTimer = setTimeout(() => {
+      pill.classList.remove('show');
+    }, autoHideMs);
+  }
+}
+
+function setTheme(theme, persist = true) {
+  state.theme = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', state.theme);
+  const darkBtn = document.getElementById('btn-theme-dark');
+  const lightBtn = document.getElementById('btn-theme-light');
+  if (darkBtn) darkBtn.classList.toggle('active', state.theme === 'dark');
+  if (lightBtn) lightBtn.classList.toggle('active', state.theme === 'light');
+  if (persist && state.initialized) {
+    callApi('save_settings', { theme: state.theme, quick_theme_switch: true }).catch(() => {});
+  }
+}
+
+function setLanguage(lang, persist = true) {
   state.lang = lang === 'th' ? 'th' : 'en';
   document.documentElement.lang = state.lang;
   document.getElementById('btn-lang-en').classList.toggle('active', state.lang === 'en');
@@ -3240,8 +4429,10 @@ function setLanguage(lang) {
     if (key) el.setAttribute('data-tip', t(key));
   });
 
-  document.getElementById('history-search').placeholder = t('hist_search_placeholder');
-  document.getElementById('btn-save-text').textContent = state.firstRun ? t('btn_save_first_run') : t('btn_save');
+  const histSearch = document.getElementById('history-search');
+  if (histSearch) histSearch.placeholder = t('hist_search_placeholder');
+  const btnSaveText = document.getElementById('btn-save-text');
+  if (btnSaveText) btnSaveText.textContent = state.firstRun ? t('btn_save_first_run') : t('btn_save');
 
   const autoOpt = document.querySelector('#sel-browser option[value=""]');
   if (autoOpt) autoOpt.textContent = t('browser_auto');
@@ -3253,16 +4444,31 @@ function setLanguage(lang) {
   if (onbBtnText && state.busy) onbBtnText.textContent = t('onb_waiting');
 
   updateLoginUI();
+  updateActivityToggleUI();
   updateSaveButtonState();
   updateKpiUI();
+  updateHistorySummaryUI();
   renderHistoryTable();
   if (state.freeGamesCache) renderFreeGames(state.freeGamesCache);
   if (state.upcomingGamesCache) renderUpcomingGames(state.upcomingGamesCache);
   renderUpdateStatus();
   renderDiscordPreview();
+
+  if (persist && state.initialized) {
+    callApi('save_settings', { language: state.lang, quick_lang_switch: true })
+      .then(res => {
+        if (res && res.ok) {
+          state.savedSnapshot = getSettingsSnapshot();
+          setAutoSavePill(t('autosave_saved'), 'success', 1600);
+        } else {
+          setAutoSavePill((res && res.error) || t('autosave_error'), 'danger', 2800);
+        }
+      })
+      .catch(() => setAutoSavePill(t('autosave_error'), 'danger', 2800));
+  }
 }
 
-function setMode(mode) {
+function setMode(mode, userTriggered = false) {
   state.mode = mode === 'notify_only' ? 'notify_only' : 'auto_claim';
   document.getElementById('mode-auto').classList.toggle('active', state.mode === 'auto_claim');
   document.getElementById('mode-notify').classList.toggle('active', state.mode === 'notify_only');
@@ -3272,8 +4478,46 @@ function setMode(mode) {
   if (autoBox) autoBox.classList.toggle('hidden', state.mode !== 'auto_claim');
   const safeBox = document.getElementById('safe-mode-only-settings');
   if (safeBox) safeBox.classList.toggle('hidden', state.mode !== 'notify_only');
+  const advBrowser = document.getElementById('adv-browser-group');
+  if (advBrowser) advBrowser.classList.toggle('adv-muted', state.mode !== 'auto_claim');
   updateLoginUI();
   renderDiscordPreview();
+  syncFooterVisibility();
+  if (userTriggered && state.initialized) {
+    scheduleAutoSave();
+  }
+}
+
+function getSettingsSnapshot() {
+  try {
+    return JSON.stringify({
+      language: state.lang,
+      mode: state.mode,
+      browser_path: (document.getElementById('sel-browser') || {}).value || '',
+      hide_window: !!(document.getElementById('chk-hide-window') || {}).checked,
+      capture_screenshots: !!(document.getElementById('chk-capture-ss') || {}).checked,
+      auto_open_store_on_new: !!(document.getElementById('chk-auto-open-store') || {}).checked,
+      windows_notifications: !!(document.getElementById('chk-win-notify') || {}).checked,
+      notify_new_freebies: !!(document.getElementById('chk-notify-new') || {}).checked,
+      notify_on_error: !!(document.getElementById('chk-notify-err') || {}).checked,
+      auto_check_updates: !!(document.getElementById('chk-auto-update') || {}).checked,
+      discord_webhook_url: ((document.getElementById('inp-webhook') || {}).value || '').trim(),
+      discord_mention: getDiscordMentionValue(),
+      sched_enabled: !!(document.getElementById('chk-sched-enable') || {}).checked,
+      sched_choice: (document.getElementById('sel-sched-mode') || {}).value || '',
+      time: ((document.getElementById('inp-time') || {}).value || '').trim(),
+      interval_hours: ((document.getElementById('inp-interval') || {}).value || '').trim(),
+      start_menu_shortcuts: !!(document.getElementById('chk-shortcuts') || {}).checked,
+    });
+  } catch (e) {
+    return '';
+  }
+}
+
+function syncFooterVisibility() {
+  const footer = document.getElementById('sticky-footer');
+  if (!footer) return;
+  footer.classList.add('hidden');
 }
 
 function updateSaveButtonState() {
@@ -3287,23 +4531,66 @@ function updateSaveButtonState() {
   if (hint) {
     hint.classList.toggle('hidden', !blocked);
   }
+  syncFooterVisibility();
 }
 
 function updateLoginUI() {
   const pill = document.getElementById('dash-login-pill');
   const txt = document.getElementById('dash-login-text');
+  const avatar = document.getElementById('dash-account-avatar');
+  const modePill = document.getElementById('dash-mode-pill');
+  const modeTxt = document.getElementById('dash-mode-text');
+  const modeIcon = document.getElementById('dash-mode-icon');
   const desc = document.getElementById('dash-hero-desc');
   const checkBtnTxt = document.getElementById('btn-check-now-text');
   const dashOpenStore = document.getElementById('btn-dash-open-store');
   const dashSwitchMode = document.getElementById('btn-dash-switch-mode');
+  const dashSwitchModeTxt = document.getElementById('btn-dash-switch-mode-text');
   const dashSignIn = document.getElementById('btn-dash-signin');
   const dashSwitch = document.getElementById('btn-dash-switch');
   const frPill = document.getElementById('first-run-signed-pill');
   const frBtn = document.getElementById('first-run-signin-btn');
+  const sLoginPill = document.getElementById('settings-login-pill');
+  const sLoginTxt = document.getElementById('settings-login-text');
+  const sSignInBtn = document.getElementById('btn-settings-signin');
+  const sLogoutBtn = document.getElementById('btn-settings-logout');
 
-  if (state.mode === 'notify_only') {
+  if (dashSwitchModeTxt) {
+    dashSwitchModeTxt.textContent = state.signedIn ? t('btn_switch_mode_only') : t('btn_switch_mode_login');
+  }
+
+  // Left block: ALWAYS reflect true state.signedIn regardless of mode
+  const loginDisplayText = state.signedIn
+    ? (state.accountName ? `${t('login_signed_in')} · ${state.accountName}` : t('login_signed_in'))
+    : t('login_not_signed_in');
+
+  if (state.signedIn) {
     pill.className = 'pill pill-success';
-    txt.textContent = t('login_safe_mode');
+    txt.textContent = loginDisplayText;
+    if (avatar) avatar.classList.add('signed-in');
+  } else {
+    pill.className = 'pill pill-warning';
+    txt.textContent = loginDisplayText;
+    if (avatar) avatar.classList.remove('signed-in');
+  }
+
+  if (sLoginPill && sLoginTxt) {
+    sLoginPill.className = state.signedIn ? 'pill pill-success' : 'pill pill-warning';
+    sLoginTxt.textContent = loginDisplayText;
+  }
+  if (sSignInBtn) sSignInBtn.classList.toggle('hidden', state.signedIn);
+  if (sLogoutBtn) sLogoutBtn.classList.toggle('hidden', !state.signedIn);
+
+  // Right block: Active Mode Badge + mode-specific description & buttons
+  const isSafe = state.mode === 'notify_only';
+  if (modePill) modePill.className = isSafe ? 'pill pill-success' : 'pill pill-accent';
+  if (modeTxt) modeTxt.textContent = isSafe ? t('mode_badge_safe') : t('mode_badge_auto');
+  if (modeIcon) {
+    modeIcon.classList.toggle('mode-safe', isSafe);
+    modeIcon.classList.toggle('mode-auto', !isSafe);
+  }
+
+  if (isSafe) {
     desc.textContent = t('hero_desc_safe_mode');
     if (checkBtnTxt) checkBtnTxt.textContent = t('btn_check_safe');
     if (dashOpenStore) dashOpenStore.classList.remove('hidden');
@@ -3313,22 +4600,14 @@ function updateLoginUI() {
     if (frPill) frPill.classList.add('hidden');
     if (frBtn) frBtn.classList.add('hidden');
   } else {
+    desc.textContent = state.signedIn ? t('hero_desc_signed_in') : t('hero_desc_not_signed_in');
     if (checkBtnTxt) checkBtnTxt.textContent = t('btn_check_now');
     if (dashOpenStore) dashOpenStore.classList.add('hidden');
-    if (dashSwitchMode) dashSwitchMode.classList.add('hidden');
-    if (state.signedIn) {
-      pill.className = 'pill pill-success';
-      txt.textContent = state.accountName ? `${t('login_signed_in')} · ${state.accountName}` : t('login_signed_in');
-      desc.textContent = t('hero_desc_signed_in');
-    } else {
-      pill.className = 'pill pill-warning';
-      txt.textContent = t('login_not_signed_in');
-      desc.textContent = t('hero_desc_not_signed_in');
-    }
+    if (dashSwitchMode) dashSwitchMode.classList.toggle('hidden', !state.signedIn);
     if (frPill) frPill.classList.toggle('hidden', !state.signedIn);
     if (frBtn) frBtn.classList.toggle('hidden', state.signedIn);
     if (dashSignIn) dashSignIn.classList.toggle('hidden', state.signedIn);
-    if (dashSwitch) dashSwitch.classList.toggle('hidden', !state.signedIn);
+    if (dashSwitch) dashSwitch.classList.add('hidden');
   }
   updateSaveButtonState();
 }
@@ -3734,6 +5013,40 @@ function populateBrowsers(browsers, selectedPath) {
   updateBrowserVisuals(targetVal);
 }
 
+function formatCountdown(isoStr) {
+  if (!isoStr) return { text: '', urgent: false };
+  const diffMs = new Date(isoStr).getTime() - Date.now();
+  if (!Number.isFinite(diffMs) || diffMs <= 0) return { text: t('countdown_ended'), urgent: true };
+  const totalMin = Math.floor(diffMs / 60000);
+  const days = Math.floor(totalMin / 1440);
+  const hours = Math.floor((totalMin % 1440) / 60);
+  const mins = totalMin % 60;
+  let chunk = '';
+  if (state.lang === 'th') {
+    if (days > 0) chunk = `${days} วัน ${hours} ชม.`;
+    else if (hours > 0) chunk = `${hours} ชม. ${mins} นาที`;
+    else chunk = `${Math.max(1, mins)} นาที`;
+  } else {
+    if (days > 0) chunk = `${days}d ${hours}h`;
+    else if (hours > 0) chunk = `${hours}h ${mins}m`;
+    else chunk = `${Math.max(1, mins)}m`;
+  }
+  return { text: t('countdown_left').replace('{time}', chunk), urgent: diffMs < 86400000 };
+}
+
+function copyGameLink(ev, url) {
+  if (ev) ev.stopPropagation();
+  if (!url) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => showToast(t('link_copied'), 'ok')).catch(() => {});
+  }
+}
+
+function dismissBanner(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.add('hidden');
+}
+
 function renderFreeGames(games) {
   const box = document.getElementById('free-games-container');
   if (!games || games.length === 0) {
@@ -3744,7 +5057,12 @@ function renderFreeGames(games) {
     const owned = !!g.owned;
     const badgeCls = owned ? 'pill-success' : 'pill-accent';
     const badgeTxt = owned ? t('badge_in_library') : t('badge_claimable');
-    const url = escapeHtml(g.url || 'https://store.epicgames.com/free-games');
+    const rawUrl = g.url || 'https://store.epicgames.com/free-games';
+    const url = escapeHtml(rawUrl);
+    const cd = formatCountdown(g.end);
+    const cdHtml = cd.text
+      ? `<span class="countdown-pill${cd.urgent ? ' urgent' : ''}">${escapeHtml(cd.text)}</span>`
+      : '<span></span>';
     const imgHtml = g.image
       ? `<img class="game-cover" src="${escapeHtml(g.image)}" alt="${escapeHtml(g.title)}" onerror="this.outerHTML='<div class=game-cover-fallback>EPIC</div>'" />`
       : `<div class="game-cover-fallback">EPIC</div>`;
@@ -3761,6 +5079,10 @@ function renderFreeGames(games) {
             <span class="price-free">${escapeHtml(t('free_pill'))}</span>
           </div>
           <div class="game-end">${escapeHtml(t('ends_prefix') + (g.end_formatted || '-'))}</div>
+          <div class="game-meta-row">
+            ${cdHtml}
+            <button type="button" class="copy-link-btn" onclick="copyGameLink(event, '${url}')">${escapeHtml(t('btn_copy_link'))}</button>
+          </div>
         </div>
       </div>`;
   }).join('');
@@ -3820,12 +5142,31 @@ async function loadFreeGames(forceToast = false) {
   }
 }
 
+function updateHistorySummaryUI() {
+  const claimedPill = document.getElementById('hist-claimed-pill');
+  const savedPill = document.getElementById('hist-total-saved');
+  if (claimedPill) {
+    claimedPill.textContent = t('hist_claimed_pill').replace('{count}', String(state.claimedCount || 0));
+  }
+  if (savedPill) {
+    savedPill.textContent = state.totalSaved
+      ? t('hist_total_saved_lbl').replace('{amount}', state.totalSaved)
+      : t('hist_total_saved_none');
+  }
+}
+
+function safeHttpUrl(url) {
+  const s = String(url || '').trim();
+  return /^https?:\/\//i.test(s) ? s : '';
+}
+
 function renderHistoryTable() {
   const q = (document.getElementById('history-search').value || '').trim().toLowerCase();
   const tbody = document.getElementById('history-tbody');
   const empty = document.getElementById('history-empty');
   const rows = (state.history || []).filter(r => !q || (r.title || '').toLowerCase().includes(q));
 
+  updateHistorySummaryUI();
   if (rows.length === 0) {
     tbody.innerHTML = '';
     empty.classList.remove('hidden');
@@ -3836,9 +5177,24 @@ function renderHistoryTable() {
     let cls = 'pill-warning', label = t('badge_pending');
     if (r.status === 'claimed') { cls = 'pill-success'; label = t('badge_claimed'); }
     else if (r.status === 'failed') { cls = 'pill-danger'; label = t('badge_failed'); }
+
+    const imgUrl = safeHttpUrl(r.image);
+    const thumbHtml = imgUrl
+      ? `<img class="hist-thumb" src="${escapeHtml(imgUrl)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=&quot;hist-thumb-fallback&quot;>EPIC</div>'" />`
+      : '<div class="hist-thumb-fallback">EPIC</div>';
+
+    const gameUrl = safeHttpUrl(r.url);
+    const titleHtml = gameUrl
+      ? `<button type="button" class="hist-title-link" data-url="${escapeHtml(gameUrl)}" onclick="openExternal(this.dataset.url)">${escapeHtml(r.title)}</button>`
+      : `<div class="hist-title">${escapeHtml(r.title)}</div>`;
+
+    const priceHtml = r.formatted_price
+      ? `<div class="hist-price-row"><span class="price-old">${escapeHtml(r.formatted_price)}</span><span class="hist-free-pill">${escapeHtml(t('free_pill'))}</span></div>`
+      : '';
+
     return `<tr>
       <td><span class="pill ${cls}">${escapeHtml(label)}</span></td>
-      <td style="font-weight:600;color:var(--heading)">${escapeHtml(r.title)}</td>
+      <td><div class="hist-game-cell">${thumbHtml}<div class="hist-game-meta">${titleHtml}${priceHtml}</div></div></td>
       <td style="color:var(--muted)">${escapeHtml(r.date || '-')}</td>
     </tr>`;
   }).join('');
@@ -3850,10 +5206,57 @@ async function refreshHistory() {
     if (res && res.ok) {
       state.history = res.rows || [];
       state.claimedCount = res.claimed_count ?? state.claimedCount;
+      state.totalSaved = res.total_saved || '';
       renderHistoryTable();
       updateKpiUI();
     }
   } catch (e) {}
+}
+
+async function handleQuickSwitchMode() {
+  if (state.busy || state.saving) return;
+  const nextMode = state.mode === 'notify_only' ? 'auto_claim' : 'notify_only';
+  if (nextMode === 'auto_claim' && !state.signedIn) {
+    reopenOnboarding('auto');
+    return;
+  }
+  const btn = document.getElementById('btn-dash-switch-mode');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await callApi('save_settings', {
+      mode: nextMode,
+      language: state.lang,
+      quick_mode_switch: true,
+    });
+    if (res && res.ok) {
+      setMode(nextMode);
+      if (res.schedule) state.schedule = res.schedule;
+      state.savedSnapshot = getSettingsSnapshot();
+      syncFooterVisibility();
+      updateKpiUI();
+      const modePill = document.getElementById('dash-mode-pill');
+      const modeTxt = document.getElementById('dash-mode-text');
+      if (modePill) {
+        modePill.classList.remove('mode-pop');
+        void modePill.offsetWidth;
+        modePill.classList.add('mode-pop');
+      }
+      if (modeTxt) {
+        const baseLabel = nextMode === 'notify_only' ? t('mode_badge_safe') : t('mode_badge_auto');
+        modeTxt.textContent = `${baseLabel} ✓`;
+        clearTimeout(window._modeSavedTimer);
+        window._modeSavedTimer = setTimeout(() => {
+          if (modeTxt) modeTxt.textContent = state.mode === 'notify_only' ? t('mode_badge_safe') : t('mode_badge_auto');
+        }, 1100);
+      }
+    } else {
+      showToast((res && res.error) ? res.error : 'Switch mode failed', 'err');
+    }
+  } catch (e) {
+    showToast(String(e), 'err');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 async function handleCheckNow() {
@@ -3883,6 +5286,7 @@ async function handleCheckNow() {
       showToast(res.message || '', level);
       if (res.history) state.history = res.history;
       if (typeof res.claimed_count === 'number') state.claimedCount = res.claimed_count;
+      if (res.total_saved !== undefined) state.totalSaved = res.total_saved || '';
       if (res.last_checked !== undefined) state.lastChecked = res.last_checked;
       updateKpiUI();
       renderHistoryTable();
@@ -3933,8 +5337,12 @@ async function handleCancelOnboardingSignIn() {
 
 async function completeOnboardingStart(targetMode) {
   setMode(targetMode);
+  const schedChk = document.getElementById('chk-sched-enable');
+  if (schedChk) schedChk.checked = true;
+  syncScheduleInputs();
   const payload = {
     language: state.lang,
+    theme: state.theme,
     mode: targetMode,
     browser_path: document.getElementById('sel-browser').value || '',
     hide_window: document.getElementById('chk-hide-window').checked,
@@ -3943,10 +5351,11 @@ async function completeOnboardingStart(targetMode) {
     windows_notifications: document.getElementById('chk-win-notify').checked,
     notify_new_freebies: document.getElementById('chk-notify-new').checked,
     notify_on_error: document.getElementById('chk-notify-err').checked,
+    auto_check_updates: document.getElementById('chk-auto-update').checked,
     discord_webhook_url: document.getElementById('inp-webhook').value.trim(),
     discord_mention: getDiscordMentionValue(),
-    sched_enabled: document.getElementById('chk-sched-enable').checked,
-    sched_choice: document.getElementById('sel-sched-mode').value,
+    sched_enabled: true,
+    sched_choice: document.getElementById('sel-sched-mode').value || 'logon_only',
     time: document.getElementById('inp-time').value.trim(),
     interval_hours: document.getElementById('inp-interval').value.trim(),
     start_menu_shortcuts: document.getElementById('chk-shortcuts').checked,
@@ -3974,8 +5383,11 @@ async function completeOnboardingStart(targetMode) {
   }
   if (res.schedule) state.schedule = res.schedule;
   state.firstRun = false;
-  document.getElementById('first-run-banner').classList.remove('show');
-  document.getElementById('btn-save-text').textContent = t('btn_save');
+  state.savedSnapshot = getSettingsSnapshot();
+  const frBanner = document.getElementById('first-run-banner');
+  if (frBanner) frBanner.classList.remove('show');
+  const saveText = document.getElementById('btn-save-text');
+  if (saveText) saveText.textContent = t('btn_save');
   updateKpiUI();
   state.onboardingDismissed = true;
   hideOnboardingOverlay();
@@ -4079,8 +5491,9 @@ async function handleSignIn() {
   if (state.busy) return;
   state.busy = true;
   const btn = document.getElementById('btn-dash-signin');
-  btn.classList.add('loading');
-  btn.disabled = true;
+  const sBtn = document.getElementById('btn-settings-signin');
+  if (btn) { btn.classList.add('loading'); btn.disabled = true; }
+  if (sBtn) { sBtn.classList.add('loading'); sBtn.disabled = true; }
   setFooterStatus(t('status_logging_in'), 'accent');
   appendLog(t('status_logging_in'), 'info');
   try {
@@ -4105,8 +5518,8 @@ async function handleSignIn() {
     showToast(String(e), 'err');
   } finally {
     state.busy = false;
-    btn.classList.remove('loading');
-    btn.disabled = false;
+    if (btn) { btn.classList.remove('loading'); btn.disabled = false; }
+    if (sBtn) { sBtn.classList.remove('loading'); sBtn.disabled = false; }
   }
 }
 
@@ -4115,6 +5528,7 @@ async function handleBrowseBrowser() {
     const res = await callApi('browse_browser');
     if (res && res.ok && res.path) {
       populateBrowsers(state.browsers, res.path);
+      if (state.initialized) scheduleAutoSave();
     }
   } catch (e) {}
 }
@@ -4162,55 +5576,115 @@ async function handleTestNotify() {
   }
 }
 
-async function handleSave() {
+function collectSettingsPayload() {
+  return {
+    language: state.lang,
+    theme: state.theme,
+    mode: state.mode,
+    browser_path: (document.getElementById('sel-browser') || {}).value || '',
+    hide_window: !!(document.getElementById('chk-hide-window') || {}).checked,
+    capture_screenshots: !!(document.getElementById('chk-capture-ss') || {}).checked,
+    auto_open_store_on_new: !!(document.getElementById('chk-auto-open-store') || {}).checked,
+    windows_notifications: !!(document.getElementById('chk-win-notify') || {}).checked,
+    notify_new_freebies: !!(document.getElementById('chk-notify-new') || {}).checked,
+    notify_on_error: !!(document.getElementById('chk-notify-err') || {}).checked,
+    auto_check_updates: !!(document.getElementById('chk-auto-update') || {}).checked,
+    discord_webhook_url: ((document.getElementById('inp-webhook') || {}).value || '').trim(),
+    discord_mention: getDiscordMentionValue(),
+    sched_enabled: !!(document.getElementById('chk-sched-enable') || {}).checked,
+    sched_choice: (document.getElementById('sel-sched-mode') || {}).value || 'logon_only',
+    time: ((document.getElementById('inp-time') || {}).value || '').trim(),
+    interval_hours: ((document.getElementById('inp-interval') || {}).value || '').trim(),
+    start_menu_shortcuts: !!(document.getElementById('chk-shortcuts') || {}).checked,
+  };
+}
+
+function scheduleAutoSave() {
+  if (!state.initialized) return;
+  clearTimeout(state.autoSaveTimer);
+  state.autoSaveTimer = setTimeout(() => {
+    saveAllSettings({ silent: true });
+  }, 350);
+}
+
+async function handleSaveDiscord() {
+  if (!state.initialized) return;
+  const btn = document.getElementById('btn-save-discord');
+  if (btn) btn.disabled = true;
+  try {
+    await saveAllSettings({ silent: true });
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function handleDiscordFieldBlur() {
+  if (!state.initialized) return;
+  if (state.savedSnapshot && getSettingsSnapshot() !== state.savedSnapshot) {
+    saveAllSettings({ silent: true });
+  }
+}
+
+async function saveAllSettings({ silent = false } = {}) {
   if (state.mode === 'auto_claim' && !state.signedIn) {
     updateSaveButtonState();
-    showToast(t('save_guard_hint'), 'warn');
-    return;
+    if (silent) {
+      setAutoSavePill(t('save_guard_hint'), 'warning', 2800);
+    } else {
+      showToast(t('save_guard_hint'), 'warn');
+    }
+    return false;
   }
   const btn = document.getElementById('btn-save');
   state.saving = true;
-  btn.classList.add('loading');
-  btn.disabled = true;
+  if (btn && !silent) {
+    btn.classList.add('loading');
+    btn.disabled = true;
+  }
+  if (silent) setAutoSavePill(t('autosave_saving'), 'neutral', 0);
   try {
-    const payload = {
-      language: state.lang,
-      mode: state.mode,
-      browser_path: document.getElementById('sel-browser').value || '',
-      hide_window: document.getElementById('chk-hide-window').checked,
-      capture_screenshots: document.getElementById('chk-capture-ss').checked,
-      auto_open_store_on_new: document.getElementById('chk-auto-open-store').checked,
-      windows_notifications: document.getElementById('chk-win-notify').checked,
-      notify_new_freebies: document.getElementById('chk-notify-new').checked,
-      notify_on_error: document.getElementById('chk-notify-err').checked,
-      discord_webhook_url: document.getElementById('inp-webhook').value.trim(),
-      discord_mention: getDiscordMentionValue(),
-      sched_enabled: document.getElementById('chk-sched-enable').checked,
-      sched_choice: document.getElementById('sel-sched-mode').value,
-      time: document.getElementById('inp-time').value.trim(),
-      interval_hours: document.getElementById('inp-interval').value.trim(),
-      start_menu_shortcuts: document.getElementById('chk-shortcuts').checked,
-    };
-    const res = await callApi('save_settings', payload);
+    const res = await callApi('save_settings', collectSettingsPayload());
     if (res && res.ok) {
       if (res.schedule) state.schedule = res.schedule;
+      state.firstRun = false;
+      state.savedSnapshot = getSettingsSnapshot();
       updateKpiUI();
+      syncFooterVisibility();
       const msg = res.warning ? t('status_saved_warn') : t('status_saved');
       setFooterStatus(msg, res.warning ? 'warning' : 'success');
       appendLog(msg, res.warning ? 'warn' : 'ok');
-      showToast(msg, res.warning ? 'warn' : 'ok');
+      if (silent) {
+        setAutoSavePill(res.warning ? msg : t('autosave_saved'), res.warning ? 'warning' : 'success', 1600);
+      } else {
+        showToast(msg, res.warning ? 'warn' : 'ok');
+      }
+      return true;
+    }
+    const err = (res && res.error) || t('autosave_error');
+    setFooterStatus(err, 'danger');
+    if (silent) {
+      setAutoSavePill(err, 'danger', 2800);
     } else {
-      const err = (res && res.error) || 'Validation failed';
-      setFooterStatus(err, 'danger');
       showToast(err, 'err');
     }
+    return false;
   } catch (e) {
-    showToast(String(e), 'err');
+    const err = String(e) || t('autosave_error');
+    if (silent) {
+      setAutoSavePill(t('autosave_error'), 'danger', 2800);
+    } else {
+      showToast(err, 'err');
+    }
+    return false;
   } finally {
     state.saving = false;
-    btn.classList.remove('loading');
+    if (btn) btn.classList.remove('loading');
     updateSaveButtonState();
   }
+}
+
+async function handleSave() {
+  return await saveAllSettings({ silent: false });
 }
 
 function openModal(title, body, confirmLabel, onConfirm) {
@@ -4330,8 +5804,20 @@ function renderUpdateStatus() {
   if (res.has_update) {
     const label = t('update_available').replace('{latest}', res.latest || '');
     const url = res.url || (state.app.github_url ? `${state.app.github_url}/releases` : '');
-    box.innerHTML = `<span class="pill pill-accent">${escapeHtml(label)}</span>` +
+    const installBtn = res.can_in_app_update
+      ? ` <button class="btn btn-primary btn-sm" id="btn-about-install-update" onclick="handleInstallUpdate()" style="margin-left:6px">${escapeHtml(t('btn_update_now'))}</button>`
+      : '';
+    box.innerHTML = `<span class="pill pill-accent">${escapeHtml(label)}</span>${installBtn}` +
       (url ? ` <a class="kv-link" style="font-size:12.5px;font-weight:600;margin-left:6px" onclick="openExternal('${escapeHtml(url)}')">${escapeHtml(t('update_download'))}</a>` : '');
+    const banner = document.getElementById('update-banner');
+    const bText = document.getElementById('update-banner-text');
+    const bBtn = document.getElementById('btn-banner-update');
+    if (banner && bText && bBtn) {
+      bText.textContent = t('update_banner_msg').replace('{latest}', res.latest || '');
+      bBtn.textContent = t('btn_update_now');
+      bBtn.onclick = res.can_in_app_update ? handleInstallUpdate : () => openExternal(url);
+      banner.classList.remove('hidden');
+    }
   } else {
     const label = t('update_up_to_date').replace('{ver}', res.current || state.app.version);
     box.innerHTML = `<span class="pill pill-success">${escapeHtml(label)}</span>`;
@@ -4348,20 +5834,53 @@ function renderUpdateStatus() {
   }
 }
 
-async function handleCheckUpdates() {
+async function handleInstallUpdate() {
+  const btns = [
+    document.getElementById('btn-banner-update'),
+    document.getElementById('btn-about-install-update'),
+  ].filter(Boolean);
+  btns.forEach(b => { b.disabled = true; b.textContent = t('update_installing'); });
+  showToast(t('update_installing'), 'info');
+  try {
+    const res = await callApi('install_update');
+    if (res && res.ok) {
+      showToast(t('update_started'), 'ok');
+    } else {
+      const msg = (res && res.error) ? res.error : 'Update failed';
+      showToast(msg, 'err');
+      btns.forEach(b => { b.disabled = false; b.textContent = t('btn_update_now'); });
+    }
+  } catch (e) {
+    showToast(String(e), 'err');
+    btns.forEach(b => { b.disabled = false; b.textContent = t('btn_update_now'); });
+  }
+}
+
+async function handleCheckUpdates(silent = false) {
   const btn = document.getElementById('btn-check-updates');
-  if (btn && btn.classList.contains('loading')) return;
-  if (btn) btn.classList.add('loading');
-  state.updateResult = { checking: true };
-  renderUpdateStatus();
+  if (!silent && btn && btn.classList.contains('loading')) return;
+  if (!silent && btn) btn.classList.add('loading');
+  if (!silent) {
+    state.updateResult = { checking: true };
+    renderUpdateStatus();
+  }
   try {
     const res = await callApi('check_for_updates');
-    state.updateResult = res || { ok: false, error: 'No response' };
+    if (silent) {
+      if (res && res.ok && res.has_update) {
+        state.updateResult = res;
+        renderUpdateStatus();
+      }
+    } else {
+      state.updateResult = res || { ok: false, error: 'No response' };
+    }
   } catch (e) {
-    state.updateResult = { ok: false, error: String(e) };
+    if (!silent) state.updateResult = { ok: false, error: String(e) };
   } finally {
-    if (btn) btn.classList.remove('loading');
-    renderUpdateStatus();
+    if (!silent) {
+      if (btn) btn.classList.remove('loading');
+      renderUpdateStatus();
+    }
   }
 }
 
@@ -4400,6 +5919,7 @@ async function initApp() {
     state.browsers = data.browsers || [];
     state.history = data.history || [];
     state.claimedCount = data.claimed_count || 0;
+    state.totalSaved = data.total_saved || '';
     state.lastChecked = data.last_checked || '';
     state.profileDir = data.profile_dir || '';
     state.app = data.app || state.app;
@@ -4431,16 +5951,19 @@ async function initApp() {
     syncNotifyButtons();
     document.getElementById('toast-warning-box').classList.toggle('hidden', data.toast_enabled !== false);
 
-    document.getElementById('chk-sched-enable').checked = state.schedule.enabled !== false;
+    document.getElementById('chk-sched-enable').checked = state.firstRun ? true : (state.schedule.enabled !== false);
     document.getElementById('sel-sched-mode').value = data.sched_choice || 'logon_only';
     document.getElementById('inp-time').value = state.schedule.time || '10:00';
     document.getElementById('inp-interval').value = state.schedule.interval_hours || 6;
     document.getElementById('chk-shortcuts').checked = cfg.start_menu_shortcuts !== false;
+    document.getElementById('chk-auto-update').checked = cfg.auto_check_updates !== false;
     syncScheduleInputs();
 
-    document.getElementById('first-run-banner').classList.toggle('show', state.firstRun);
+    const frBanner = document.getElementById('first-run-banner');
+    if (frBanner) frBanner.classList.toggle('show', state.firstRun);
 
-    setLanguage(cfg.language || 'en');
+    setTheme(cfg.theme || 'dark', false);
+    setLanguage(cfg.language || 'en', false);
     appendLog(t('activity_ready'), 'info');
     setFooterStatus(t('status_ready'), 'neutral');
 
@@ -4450,7 +5973,34 @@ async function initApp() {
       switchTab('settings');
     }
 
+    state.savedSnapshot = getSettingsSnapshot();
+    const settingsPage = document.getElementById('page-settings');
+    if (settingsPage && !settingsPage.dataset.autosaveBound) {
+      settingsPage.dataset.autosaveBound = '1';
+      const autoSaveChangeIds = [
+        'chk-auto-open-store', 'sel-browser', 'chk-hide-window', 'chk-capture-ss',
+        'chk-win-notify', 'chk-notify-new', 'chk-notify-err', 'chk-auto-update',
+        'chk-sched-enable', 'sel-sched-mode', 'chk-shortcuts', 'sel-discord-mention',
+      ];
+      autoSaveChangeIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', () => scheduleAutoSave());
+      });
+      ['inp-time', 'inp-interval'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('input', () => scheduleAutoSave());
+          el.addEventListener('change', () => scheduleAutoSave());
+        }
+      });
+      ['inp-webhook', 'inp-discord-mention-custom'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('blur', handleDiscordFieldBlur);
+      });
+    }
+    syncFooterVisibility();
     updateSaveButtonState();
+    state.initialized = true;
     const shouldShowOnboarding = state.firstRun && !state.onboardingDismissed;
     if (shouldShowOnboarding) {
       showOnboardingOverlay();
@@ -4460,6 +6010,17 @@ async function initApp() {
     }
 
     loadFreeGames(false);
+    if (state.app && state.app.risky_location) {
+      const rb = document.getElementById('risky-loc-banner');
+      const rt = document.getElementById('risky-loc-text');
+      if (rb && rt) {
+        rt.textContent = t('risky_loc_msg');
+        rb.classList.remove('hidden');
+      }
+    }
+    if (cfg.auto_check_updates !== false) {
+      setTimeout(() => handleCheckUpdates(true), 1800);
+    }
   } catch (e) {
     revealAppShell();
     appendLog('Init error: ' + e, 'err');

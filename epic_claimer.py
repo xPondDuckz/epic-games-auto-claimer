@@ -194,6 +194,7 @@ DEFAULT_SCHEDULE = {
 
 DEFAULT_CONFIG = {
     "language": "en",
+    "theme": "dark",
     "country": "TH",
     "mode": "notify_only",
     "discord_webhook_url": "",
@@ -201,6 +202,7 @@ DEFAULT_CONFIG = {
     "windows_notifications": True,
     "notify_new_freebies": True,
     "notify_on_error": True,
+    "auto_check_updates": True,
     "capture_screenshots": True,
     "auto_open_store_on_new": False,
     "hide_window": True,
@@ -717,6 +719,39 @@ def remove_schedule(lang="en"):
     except Exception as exc:
         cprint(t["unsched_fail"].format(detail=exc), C.YELLOW)
         return False
+
+
+def repair_schedule_if_needed(cfg, lang=None, frozen=None):
+    """Auto-repair Windows Scheduled Task if enabled in config but missing or pointing to a deleted/moved .exe."""
+    is_frozen = getattr(sys, "frozen", False) if frozen is None else bool(frozen)
+    if os.name != "nt" or not is_frozen or not isinstance(cfg, dict):
+        return False
+    sched = _normalize_schedule(cfg.get("schedule"))
+    if not sched.get("enabled"):
+        return False
+    use_lang = lang or cfg.get("language", "en")
+    needs_repair = False
+    try:
+        res = subprocess.run(
+            ["schtasks", "/Query", "/TN", TASK_NAME, "/XML"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        if res.returncode != 0:
+            needs_repair = True
+        else:
+            match = re.search(r"<Command>(.*?)</Command>", res.stdout or "", re.IGNORECASE | re.DOTALL)
+            cmd_path = (match.group(1).strip().strip('"') if match else "")
+            if not cmd_path or not os.path.isfile(cmd_path):
+                needs_repair = True
+    except Exception:
+        return False
+
+    if not needs_repair:
+        return False
+    return bool(install_schedule(lang=use_lang, notify_only=(cfg.get("mode") == "notify_only"), schedule=sched))
 
 
 def _get_start_menu_folder(programs_dir=None):
@@ -1416,6 +1451,13 @@ async def run_claim_cycle(cfg, logger, notify_only=False, summary_out=None, noti
         entry = cache.setdefault(game["id"], {})
         entry["title"] = game["title"]
         entry["end"] = game["end"]
+        entry["image"] = game.get("image") or entry.get("image") or ""
+        entry["url"] = game.get("url") or entry.get("url") or ""
+        entry["formatted_price"] = game.get("formatted_price") or entry.get("formatted_price") or ""
+        if game.get("original_price"):
+            entry["original_price"] = float(game["original_price"])
+        if game.get("currency"):
+            entry["currency"] = game["currency"]
         if not entry.get("notified_at"):
             new_games.append(game)
 
@@ -1548,6 +1590,13 @@ async def run_claim_cycle(cfg, logger, notify_only=False, summary_out=None, noti
                     entry = cache.setdefault(game["id"], {})
                     entry["title"] = game["title"]
                     entry["end"] = game["end"]
+                    entry["image"] = game.get("image") or entry.get("image") or ""
+                    entry["url"] = game.get("url") or entry.get("url") or ""
+                    entry["formatted_price"] = game.get("formatted_price") or entry.get("formatted_price") or ""
+                    if game.get("original_price"):
+                        entry["original_price"] = float(game["original_price"])
+                    if game.get("currency"):
+                        entry["currency"] = game["currency"]
 
                     if status in ("claimed", "already_owned"):
                         entry["claimed"] = True

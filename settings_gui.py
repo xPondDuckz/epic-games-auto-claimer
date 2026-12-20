@@ -12,7 +12,7 @@ import webbrowser
 # =============================================================================
 # App Metadata — Edit your name & GitHub URL below before publishing/building!
 # =============================================================================
-APP_VERSION = "1.2.5"
+APP_VERSION = "1.3.0"
 APP_AUTHOR = "xPondDuckz"
 APP_GITHUB_URL = "https://github.com/xPondDuckz/epic-games-auto-claimer"
 APP_LICENSE = "MIT License"
@@ -130,6 +130,9 @@ def check_latest_release(current_version=APP_VERSION, timeout=8):
             notes = notes[:2497].rstrip() + "..."
         published_at = str(payload.get("published_at") or "").strip()
         has_update = parse_semver(tag) > parse_semver(cur_clean)
+        import updater
+
+        assets = updater.extract_release_assets(payload)
         return {
             "ok": True,
             "current": cur_clean,
@@ -139,6 +142,12 @@ def check_latest_release(current_version=APP_VERSION, timeout=8):
             "published_at": published_at,
             "has_update": has_update,
             "url": html_url,
+            "assets": assets,
+            "can_in_app_update": bool(
+                getattr(sys, "frozen", False)
+                and assets.get("checksums_url")
+                and (assets.get("setup_url") or assets.get("portable_url"))
+            ),
         }
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
@@ -283,13 +292,49 @@ def _load_history_rows(lang="en"):
             "status": status,
             "date": format_local_date(ts_iso, lang=lang) if ts_iso else "-",
             "error": entry.get("last_error") or "",
+            "image": entry.get("image") or "",
+            "url": entry.get("url") or "",
+            "formatted_price": entry.get("formatted_price") or "",
+            "original_price": float(entry.get("original_price") or 0.0),
+            "currency": str(entry.get("currency") or "").upper(),
         })
 
     return rows, claimed_count, last_checked
 
 
-def _apply_native_window_chrome(window_title=WINDOW_TITLE):
-    """Apply Windows 11 Dark Titlebar (DwmSetWindowAttribute 20) and custom app icon (WM_SETICON)."""
+def compute_total_saved_text(rows, lang="en"):
+    """Sum claimed game original prices grouped by currency and format for display."""
+    default_cur = "THB" if lang == "th" else "USD"
+    totals = {}
+    for r in rows or []:
+        if r.get("status") != "claimed":
+            continue
+        try:
+            amt = float(r.get("original_price") or 0.0)
+        except (TypeError, ValueError):
+            amt = 0.0
+        if amt <= 0:
+            continue
+        cur = str(r.get("currency") or "").strip().upper() or default_cur
+        totals[cur] = totals.get(cur, 0.0) + amt
+
+    if not totals:
+        return "฿0" if lang == "th" else "$0.00"
+
+    parts = []
+    for cur in sorted(totals, key=lambda c: ({"THB": 0, "USD": 1}.get(c, 2), c)):
+        amt = totals[cur]
+        if cur == "THB":
+            parts.append(f"฿{amt:,.0f}" if amt.is_integer() else f"฿{amt:,.2f}")
+        elif cur == "USD":
+            parts.append(f"${amt:,.2f}")
+        else:
+            parts.append(f"{amt:,.2f} {cur}")
+    return " + ".join(parts)
+
+
+def _apply_native_window_chrome(window_title=WINDOW_TITLE, dark=True):
+    """Apply Windows 11 Dark/Light Titlebar (DwmSetWindowAttribute 20) and custom app icon (WM_SETICON)."""
     if os.name != "nt":
         return False
     try:
@@ -307,8 +352,8 @@ def _apply_native_window_chrome(window_title=WINDOW_TITLE):
         if not hwnd:
             return False
 
-        # Windows 11/10 Dark Titlebar
-        val = ctypes.c_int(1)
+        # Windows 11/10 Dark/Light Titlebar
+        val = ctypes.c_int(1 if dark else 0)
         for attr in (20, 19):
             res = dwmapi.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(val), ctypes.sizeof(val))
             if res == 0:
@@ -392,9 +437,18 @@ class SettingsBridge:
         signed_in = has_saved_login_profile()
         account_name = str(meta.get("account_name") or "").strip() if signed_in else ""
 
+        import updater
+
+        threading.Thread(
+            target=epic_claimer.repair_schedule_if_needed,
+            args=(cfg,),
+            daemon=True,
+        ).start()
+
         return {
             "config": {
                 "language": lang,
+                "theme": "light" if cfg.get("theme") == "light" else "dark",
                 "country": cfg.get("country", "TH" if lang == "th" else "US"),
                 "mode": cfg.get("mode", "notify_only"),
                 "browser_path": cfg.get("browser_path", ""),
@@ -404,6 +458,7 @@ class SettingsBridge:
                 "windows_notifications": bool(cfg.get("windows_notifications", True)),
                 "notify_new_freebies": bool(cfg.get("notify_new_freebies", True)),
                 "notify_on_error": bool(cfg.get("notify_on_error", True)),
+                "auto_check_updates": bool(cfg.get("auto_check_updates", True)),
                 "discord_webhook_url": cfg.get("discord_webhook_url", ""),
                 "discord_mention": cfg.get("discord_mention", ""),
                 "schedule": sched,
@@ -412,6 +467,7 @@ class SettingsBridge:
             "sched_choice": schedule_to_choice_key(sched),
             "browsers": browsers,
             "claimed_count": claimed_count,
+            "total_saved": compute_total_saved_text(rows, lang=lang),
             "last_checked": last_checked,
             "signed_in": signed_in,
             "account_name": account_name,
@@ -423,6 +479,9 @@ class SettingsBridge:
                 "author": APP_AUTHOR,
                 "github_url": APP_GITHUB_URL,
                 "license": APP_LICENSE,
+                "is_installed": updater.is_installed_copy(app_dir=epic_claimer.APP_DIR),
+                "risky_location": updater.is_risky_portable_location(app_dir=epic_claimer.APP_DIR),
+                "app_dir": epic_claimer.APP_DIR,
             },
             "first_run": self._first_run,
             "initial_tab": self._initial_tab,
@@ -437,19 +496,34 @@ class SettingsBridge:
         try:
             active, upcoming = epic_api.fetch_free_games(lang=lang, country=country, timeout=12)
             cache = epic_claimer.load_cache(epic_claimer.CACHE_FILE)
+            cache_changed = False
             out = []
             for g in active:
                 gid = g.get("id")
                 entry = cache.get(gid) if isinstance(cache.get(gid), dict) else {}
+                if gid and isinstance(cache.get(gid), dict):
+                    for field in ("image", "url", "formatted_price"):
+                        if not entry.get(field) and g.get(field):
+                            entry[field] = g[field]
+                            cache_changed = True
+                    if not entry.get("original_price") and g.get("original_price"):
+                        entry["original_price"] = float(g["original_price"])
+                        cache_changed = True
+                    if not entry.get("currency") and g.get("currency"):
+                        entry["currency"] = g["currency"]
+                        cache_changed = True
                 out.append({
                     "id": gid,
                     "title": g.get("title") or "Untitled",
                     "url": g.get("url") or "",
                     "formatted_price": g.get("formatted_price") or "",
                     "image": g.get("image") or "",
+                    "end": g.get("end") or "",
                     "end_formatted": epic_api.format_local_date(g.get("end"), lang=lang),
                     "owned": bool(entry.get("claimed")),
                 })
+            if cache_changed:
+                epic_claimer.save_cache(cache, epic_claimer.CACHE_FILE)
             upcoming_out = []
             for g in upcoming:
                 upcoming_out.append({
@@ -472,6 +546,7 @@ class SettingsBridge:
             "ok": True,
             "rows": rows,
             "claimed_count": claimed_count,
+            "total_saved": compute_total_saved_text(rows, lang=lang),
             "last_checked": last_checked,
         }
 
@@ -501,18 +576,53 @@ class SettingsBridge:
         import epic_claimer
 
         data = payload if isinstance(payload, dict) else {}
-        lang = "th" if data.get("language") == "th" else "en"
+        cfg = epic_claimer.load_config(epic_claimer.CONFIG_FILE)
+        lang = "th" if (data.get("language") or cfg.get("language")) == "th" else "en"
+        mode_key = "notify_only" if data.get("mode") == "notify_only" else "auto_claim"
+
+        if data.get("quick_lang_switch"):
+            cfg["language"] = lang
+            cfg["country"] = "TH" if lang == "th" else "US"
+            epic_claimer.save_config(cfg, epic_claimer.CONFIG_FILE)
+            return {"ok": True, "language": lang}
+
+        if data.get("quick_theme_switch"):
+            theme = "light" if data.get("theme") == "light" else "dark"
+            cfg["theme"] = theme
+            epic_claimer.save_config(cfg, epic_claimer.CONFIG_FILE)
+            _apply_native_window_chrome(WINDOW_TITLE, dark=(theme == "dark"))
+            return {"ok": True, "theme": theme}
+
+        if data.get("quick_mode_switch"):
+            if mode_key == "auto_claim" and not has_saved_login_profile():
+                return {"ok": False, "error": GUI_STRINGS[lang]["err_login_required"]}
+            cfg["mode"] = mode_key
+            epic_claimer.save_config(cfg, epic_claimer.CONFIG_FILE)
+            sched = epic_claimer._normalize_schedule(cfg.get("schedule"))
+            had_warning = False
+            if sched.get("enabled"):
+                try:
+                    if not epic_claimer.install_schedule(
+                        lang=lang, notify_only=(mode_key == "notify_only"), schedule=sched
+                    ):
+                        had_warning = True
+                except Exception:
+                    had_warning = True
+            return {"ok": True, "warning": had_warning, "mode": mode_key, "schedule": sched}
+
         ok, err, sched = validate_settings_form(data, lang=lang)
         if not ok:
             return {"ok": False, "error": err}
 
-        cfg = epic_claimer.load_config(epic_claimer.CONFIG_FILE)
-        mode_key = "notify_only" if data.get("mode") == "notify_only" else "auto_claim"
         if self._first_run and mode_key == "auto_claim" and not has_saved_login_profile():
             return {"ok": False, "error": GUI_STRINGS[lang]["err_login_required"]}
         want_shortcuts = bool(data.get("start_menu_shortcuts", True))
 
         cfg["language"] = lang
+        if "theme" in data:
+            cfg["theme"] = "light" if data.get("theme") == "light" else "dark"
+        else:
+            cfg["theme"] = "light" if cfg.get("theme") == "light" else "dark"
         cfg["country"] = "TH" if lang == "th" else "US"
         cfg["mode"] = mode_key
         cfg["browser_path"] = str(data.get("browser_path") or "").strip()
@@ -522,10 +632,16 @@ class SettingsBridge:
         cfg["windows_notifications"] = bool(data.get("windows_notifications", True))
         cfg["notify_new_freebies"] = bool(data.get("notify_new_freebies", True))
         cfg["notify_on_error"] = bool(data.get("notify_on_error", True))
+        cfg["auto_check_updates"] = bool(data.get("auto_check_updates", True))
         import notifier
 
-        cfg["discord_webhook_url"] = str(data.get("discord_webhook_url") or "").strip()
-        cfg["discord_mention"] = notifier.sanitize_discord_mention(str(data.get("discord_mention") or ""))
+        new_webhook = str(data.get("discord_webhook_url") or "").strip()
+        new_mention = notifier.sanitize_discord_mention(str(data.get("discord_mention") or ""))
+        if data.get("from_onboarding") and not new_webhook and cfg.get("discord_webhook_url"):
+            pass  # Preserve existing Discord webhook when re-running onboarding
+        else:
+            cfg["discord_webhook_url"] = new_webhook
+            cfg["discord_mention"] = new_mention
         cfg["schedule"] = sched
         cfg["start_menu_shortcuts"] = want_shortcuts
 
@@ -629,6 +745,7 @@ class SettingsBridge:
                 "summary": summary,
                 "history": rows,
                 "claimed_count": claimed_count,
+                "total_saved": compute_total_saved_text(rows, lang=lang),
                 "last_checked": last_checked,
             }
         except Exception as exc:
@@ -769,6 +886,20 @@ class SettingsBridge:
     def check_for_updates(self):
         return check_latest_release(current_version=APP_VERSION)
 
+    def install_update(self):
+        import epic_claimer
+        import updater
+
+        rel = check_latest_release(current_version=APP_VERSION)
+        if not rel.get("ok"):
+            return {"ok": False, "error": rel.get("error") or "Update check failed"}
+        if not rel.get("has_update"):
+            return {"ok": False, "error": "Already up to date"}
+        res = updater.download_and_apply_update(rel, app_dir=epic_claimer.APP_DIR)
+        if res.get("ok"):
+            threading.Timer(0.4, self._close_window).start()
+        return res
+
     def open_security_doc(self):
         import epic_claimer
 
@@ -819,6 +950,8 @@ def open_settings_gui(on_saved=None, on_reset=None, first_run=False, initial_tab
         import epic_claimer
         import webview
 
+        cfg = epic_claimer.load_config(epic_claimer.CONFIG_FILE)
+        is_light = cfg.get("theme") == "light"
         html_path = get_ui_html_path()
         url = Path(html_path).as_uri()
         bridge = SettingsBridge(
@@ -834,13 +967,13 @@ def open_settings_gui(on_saved=None, on_reset=None, first_run=False, initial_tab
             width=1040,
             height=700,
             min_size=(880, 600),
-            background_color="#080B10",
+            background_color="#F2F2F7" if is_light else "#0B0C0E",
         )
         bridge.attach_window(window)
         _ACTIVE_WINDOW = window
 
         def _on_loaded():
-            _apply_native_window_chrome(WINDOW_TITLE)
+            _apply_native_window_chrome(WINDOW_TITLE, dark=not is_light)
 
         icon_path = epic_claimer.get_app_icon_path()
         start_kwargs = {"gui": "edgechromium"}

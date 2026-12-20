@@ -1,4 +1,5 @@
 import json
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -168,7 +169,7 @@ def parse_free_games(elements, lang="en", now_utc=None):
     return active_games, upcoming_games
 
 
-def fetch_free_games(lang="en", country="TH", timeout=15):
+def fetch_free_games(lang="en", country="TH", timeout=15, retry_delays=(3, 6)):
     api_locale = "th" if lang == "th" else "en-US"
     country_code = (country or "TH").upper()
     url = (
@@ -179,15 +180,25 @@ def fetch_free_games(lang="en", country="TH", timeout=15):
         url,
         headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"},
     )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as res:
-            data = json.loads(res.read().decode("utf-8"))
-        elements = (
-            data.get("data", {})
-            .get("Catalog", {})
-            .get("searchStore", {})
-            .get("elements", [])
-        )
-        return parse_free_games(elements, lang=lang)
-    except (urllib.error.URLError, TimeoutError, ValueError, KeyError) as exc:
-        raise RuntimeError(f"Failed to fetch Epic Games promotions: {exc}") from exc
+    delays = list(retry_delays or ())
+    last_exc = None
+    for attempt in range(len(delays) + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as res:
+                data = json.loads(res.read().decode("utf-8"))
+            elements = (
+                data.get("data", {})
+                .get("Catalog", {})
+                .get("searchStore", {})
+                .get("elements", [])
+            )
+            return parse_free_games(elements, lang=lang)
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_exc = exc
+            if attempt < len(delays):
+                time.sleep(delays[attempt])
+                continue
+            break
+        except (ValueError, KeyError) as exc:
+            raise RuntimeError(f"Failed to fetch Epic Games promotions: {exc}") from exc
+    raise RuntimeError(f"Failed to fetch Epic Games promotions: {last_exc}") from last_exc

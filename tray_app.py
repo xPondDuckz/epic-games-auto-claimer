@@ -7,6 +7,7 @@ import struct
 import subprocess
 import sys
 import threading
+import time
 
 MUTEX_NAME = "Local\\EpicGamesAutoClaimerTray"
 ERROR_ALREADY_EXISTS = 183
@@ -17,6 +18,7 @@ WM_CLOSE = 0x0010
 WM_COMMAND = 0x0111
 WM_USER = 0x0400
 WM_TRAYICON = WM_USER + 20
+WM_LBUTTONUP = 0x0202
 WM_LBUTTONDBLCLK = 0x0203
 WM_RBUTTONUP = 0x0205
 
@@ -179,6 +181,8 @@ TRAY_STRINGS = {
             "• Windows Task Scheduler job & Start Menu shortcuts"
         ),
         "reset_done_body": "Factory reset complete. All local data, login profile, schedule, and Start Menu shortcuts have been removed.",
+        "update_avail_title": "Update Available ({ver})",
+        "update_avail_body": "A new version of Epic Games Auto-Claimer is ready. Click the tray icon to update in 1 click.",
     },
     "th": {
         "tooltip": "Epic Games Auto-Claimer (รับเกมฟรีอัตโนมัติ)",
@@ -239,6 +243,8 @@ TRAY_STRINGS = {
             "• งานตั้งเวลา Task Scheduler และทางลัด Start Menu"
         ),
         "reset_done_body": "รีเซ็ตข้อมูลทั้งหมดและถอนการติดตั้งเรียบร้อยแล้ว",
+        "update_avail_title": "มีอัปเดตเวอร์ชันใหม่ ({ver})",
+        "update_avail_body": "Epic Games Auto-Claimer เวอร์ชันใหม่พร้อมแล้ว คลิกที่ไอคอน Tray เพื่อกดอัปเดตใน 1 คลิก",
     },
 }
 
@@ -534,6 +540,7 @@ class EpicTrayApp:
         self._wndproc_ref = None
         self._class_name = "EpicGamesAutoClaimerTrayWnd"
         self._hinstance = None
+        self._last_open_ts = 0.0
 
     def _get_lang_and_strings(self):
         import epic_claimer
@@ -790,6 +797,33 @@ class EpicTrayApp:
                         NIIF_WARNING,
                     )
 
+    def _check_update_if_due(self, cfg):
+        import epic_claimer
+        import settings_gui
+
+        if not cfg.get("auto_check_updates", True):
+            return
+        now_ts = time.time()
+        cache = epic_claimer.load_cache(epic_claimer.CACHE_FILE)
+        meta = cache.setdefault("_meta", {})
+        last_chk = float(meta.get("last_update_check_ts") or 0)
+        if now_ts - last_chk < 86400:
+            return
+        res = settings_gui.check_latest_release(current_version=settings_gui.APP_VERSION, timeout=8)
+        meta["last_update_check_ts"] = now_ts
+        if res.get("ok") and res.get("has_update"):
+            latest = str(res.get("latest") or "").strip()
+            if latest and meta.get("last_notified_version") != latest:
+                meta["last_notified_version"] = latest
+                lang = "th" if cfg.get("language") == "th" else "en"
+                ts = TRAY_STRINGS.get(lang, TRAY_STRINGS["en"])
+                self.show_tray_notification(
+                    ts["update_avail_title"].format(ver=latest),
+                    ts["update_avail_body"],
+                    NIIF_INFO,
+                )
+        epic_claimer.save_cache(cache, epic_claimer.CACHE_FILE)
+
     def _scheduler_loop(self):
         import epic_claimer
 
@@ -802,12 +836,14 @@ class EpicTrayApp:
 
         try:
             cfg = epic_claimer.load_config(epic_claimer.CONFIG_FILE)
+            epic_claimer.repair_schedule_if_needed(cfg)
             sched = epic_claimer._normalize_schedule(cfg.get("schedule"))
             if sched["on_logon"]:
                 now = datetime.now()
                 last_run_date = now.date()
                 last_run_ts = now.timestamp()
                 self._run_claim_worker(manual=False)
+            self._check_update_if_due(cfg)
         except Exception as exc:
             self.logger.error("Initial tray check failed: %s", exc)
 
@@ -819,6 +855,7 @@ class EpicTrayApp:
                     last_run_date = now.date()
                     last_run_ts = now.timestamp()
                     self._run_claim_worker(manual=False)
+                self._check_update_if_due(cfg)
             except Exception as exc:
                 self.logger.error("Scheduled tray check failed: %s", exc)
 
@@ -890,8 +927,11 @@ class EpicTrayApp:
             if event == WM_RBUTTONUP:
                 self._show_context_menu()
                 return 0
-            if event == WM_LBUTTONDBLCLK:
-                self._handle_command(ID_SETUP)
+            if event in (WM_LBUTTONUP, WM_LBUTTONDBLCLK):
+                now_mono = time.monotonic()
+                if now_mono - self._last_open_ts >= 0.6:
+                    self._last_open_ts = now_mono
+                    self._handle_command(ID_SETUP)
                 return 0
         elif msg == WM_COMMAND:
             cmd_id = wparam & 0xFFFF

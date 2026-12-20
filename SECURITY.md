@@ -4,9 +4,9 @@
 
 People are rightly cautious about browser extensions and closed-source `.exe` files that interact with game accounts. This project is designed so **you never have to trust the author blindly**:
 
-1. **100% Plain, Readable Python (5 short files, zero extra dependencies)**
-   - No obfuscation, no minified bundles, no remote code loading, no auto-updaters.
-   - Only 2 third-party packages: `requests` and `websockets` (the Windows System Tray app in `tray_app.py` uses only Python's standard-library `ctypes` Win32 API).
+1. **100% Plain, Readable Python (zero obfuscation, 3 packages only)**
+   - No obfuscation, no minified bundles, no remote code loading, and no silent background binary execution.
+   - Only 3 third-party packages: `requests`, `websockets`, and `pywebview` (the Windows System Tray app in `tray_app.py` and in-app SHA-256 updater in `updater.py` use Python stdlib + `requests`).
 2. **Isolated Browser Profile (Never Touches Your Main Browser)**
    - Unlike browser extensions that run inside your main Chrome/Edge profile (alongside banking, email, Steam, and saved passwords), Auto-Claim mode launches a **separate empty profile** at `%USERPROFILE%\.epic_auto_claim_profile`.
    - Your password is never requested, read, or stored — you sign in directly on Epic Games' official login page.
@@ -17,7 +17,8 @@ People are rightly cautious about browser extensions and closed-source `.exe` fi
    - `store-site-backend-static.ak.epicgames.com` — public free-games JSON feed
    - `store.epicgames.com` — opened inside your own local Edge/Chrome/Brave browser (Auto-Claim mode only)
    - `discord.com/api/webhooks/...` — **only** if you explicitly enter your own Discord Webhook URL
-   - `api.github.com/repos/xPondDuckz/epic-games-auto-claimer/releases/latest` — **opt-in read-only check**, contacted **only** when you manually click **Check for Updates** on the About tab (never contacted on startup or in the background)
+   - `api.github.com/repos/xPondDuckz/epic-games-auto-claimer/releases/latest` — read-only version check on GUI startup and once daily in System Tray (can be disabled anytime via **Settings -> Auto-Check for Updates**).
+   - `github.com/xPondDuckz/epic-games-auto-claimer/releases/download/...` — contacted **only** when you explicitly click **Update Now**; every downloaded update is strictly verified against `SHA256SUMS.txt` before execution (aborts immediately on any mismatch).
    - `127.0.0.1` (localhost) — local Chrome DevTools Protocol connection to your browser
    - **Windows Desktop Notifications (Toast)** — uses local PowerShell WinRT (`Windows.UI.Notifications.ToastNotificationManager`) strictly on your machine, with **zero extra network calls** and zero third-party packages.
    - Zero analytics, zero telemetry, zero third-party servers.
@@ -54,7 +55,7 @@ schtasks /Delete /TN EpicGamesAutoClaimer /F
 
 - **ไม่เก็บรหัสผ่านและไม่ยุ่งกับเบราว์เซอร์หลัก**: โหมดรับเกมอัตโนมัติแยกโปรไฟล์ไว้ที่ `%USERPROFILE%\.epic_auto_claim_profile` ต่างหาก จึงมองไม่เห็นรหัสผ่าน คุกกี้ธนาคาร หรือบัญชีอื่นในเบราว์เซอร์ที่คุณใช้งานประจำ
 - **ไม่อยากล็อกอินเลยก็ใช้ได้**: ในหน้า `--setup` เลือกโหมด `[2] แจ้งเตือนอย่างเดียว` ระบบจะเช็คเกมฟรีจาก API สาธารณะของ Epic แล้วส่งลิงก์เข้า Discord ให้คุณไปกดรับเอง
-- **ไม่มีสปายแวร์ / ไม่มีขุดคริปโต / ไม่ส่งข้อมูลกลับเซิร์ฟเวอร์อื่น**: โค้ด Python ทั้งหมดมีแค่ 5 ไฟล์สั้นๆ อ่านเองหรือโยนให้ AI ตรวจทั้งโฟลเดอร์ได้ใน 2 นาที (แม้แต่ไอคอน System Tray ใน `tray_app.py` ก็เขียนด้วย Python stdlib `ctypes` ล้วนๆ ไม่ลงไลบรารีเพิ่ม) ส่วนการเช็คอัปเดต (`api.github.com`) จะเชื่อมต่อเฉพาะเมื่อคุณกดปุ่ม **ตรวจสอบอัปเดต** เองในหน้า "เกี่ยวกับ" เท่านั้น (ไม่เช็คอัตโนมัติตอนเปิดโปรแกรม)
+- **ไม่มีสปายแวร์ / ไม่มีขุดคริปโต / ไม่ส่งข้อมูลกลับเซิร์ฟเวอร์อื่น**: โค้ด Python อ่านเองหรือโยนให้ AI ตรวจทั้งโฟลเดอร์ได้ใน 2 นาที (แม้แต่ไอคอน System Tray ใน `tray_app.py` ก็เขียนด้วย Python stdlib `ctypes` ล้วนๆ) ส่วนการเช็คอัปเดต (`api.github.com`) สามารถปิดได้ตลอดใน **ตั้งค่า -> ตรวจสอบอัปเดตอัตโนมัติ** และจะไม่มีการโหลดหรือติดตั้งไฟล์ใดๆ โดยไม่กดปุ่ม **อัปเดตเลย** พร้อมตรวจค่า `SHA-256` จาก `SHA256SUMS.txt` ทุกครั้งก่อนติดตั้ง
 - **การแจ้งเตือนบนหน้าจอ Windows (Toast)**: ใช้คำสั่ง PowerShell WinRT (`ToastNotificationManager`) บนเครื่องของคุณเท่านั้น ไม่มีการเชื่อมต่อเน็ตเพิ่มและไม่ใช้ไลบรารีภายนอก
 - **ไฟล์ `.exe` สร้างจาก GitHub Actions โดยตรง**: ตรวจสอบค่า `SHA256` เทียบกับไฟล์ `SHA256SUMS.txt` ได้ หรือรันจากโค้ด Python ตรงๆ ได้เลย
 - **ถอนการติดตั้ง / ลบล็อกอินได้ทันทีแม้ลบไฟล์ `.exe` ไปแล้ว**: เปิด PowerShell แล้วรัน 2 คำสั่งนี้เพื่อลบโปรไฟล์ล็อกอินและงานตั้งเวลาออกทั้งหมด:

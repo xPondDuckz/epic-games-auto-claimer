@@ -1077,11 +1077,12 @@ class TestClaimerUtilities(unittest.TestCase):
             with mock.patch.object(settings_gui.sys, "_MEIPASS", tmpdir, create=True):
                 self.assertEqual(settings_gui.get_ui_html_path(), os.path.abspath(fake_html))
 
-        # Validate ui/index.html structure: 5 pages, EN & TH translations, zero external CDN links
+        # Validate ui/index.html structure: 4 pages + embedded account card, EN & TH translations, zero external CDN links
         with open(html_path, "r", encoding="utf-8") as fh:
             html = fh.read()
-        for page_id in ("page-dashboard", "page-history", "page-settings", "page-account", "page-about"):
+        for page_id in ("page-dashboard", "page-history", "page-settings", "settings-account-card", "page-about"):
             self.assertIn(f'id="{page_id}"', html)
+        self.assertNotIn('id="page-account"', html)
         self.assertIn("I18N", html)
         self.assertIn("แดชบอร์ด", html)
         self.assertIn("Dashboard", html)
@@ -1618,6 +1619,280 @@ class TestClaimerUtilities(unittest.TestCase):
             self.assertTrue(os.path.isfile(migrated_cfg))
             with open(migrated_cfg, "r", encoding="utf-8") as fh:
                 self.assertIn('"th"', fh.read())
+
+    def test_updater_security_and_location_helpers(self):
+        import hashlib
+        import updater
+
+        good_url = "https://github.com/xPondDuckz/epic-games-auto-claimer/releases/download/v1.3.0/EpicAutoClaim-Setup.exe"
+        self.assertTrue(updater.is_allowed_release_url(good_url))
+        self.assertFalse(updater.is_allowed_release_url("https://evil.example.com/EpicAutoClaim-Setup.exe"))
+        self.assertFalse(updater.is_allowed_release_url(good_url + "/../evil.exe"))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            sample = os.path.join(tmp, "sample.bin")
+            data = b"epic-auto-claim-v1.3.0-verified"
+            with open(sample, "wb") as fh:
+                fh.write(data)
+            digest = hashlib.sha256(data).hexdigest()
+            sums = updater.parse_sha256sums(f"{digest}  EpicAutoClaim-Setup.exe\n")
+            self.assertEqual(sums["EpicAutoClaim-Setup.exe"], digest)
+            self.assertTrue(updater.verify_file_sha256(sample, digest))
+            self.assertFalse(updater.verify_file_sha256(sample, "0" * 64))
+
+            dl_dir = os.path.join(tmp, "Downloads", "EpicAutoClaim-GUI-Portable")
+            safe_dir = os.path.join(tmp, "Tools", "EpicAutoClaim")
+            inst_dir = os.path.join(tmp, "LocalApp", "Programs", "EpicAutoClaim")
+            self.assertTrue(
+                updater.is_risky_portable_location(
+                    app_dir=dl_dir, frozen=True, localappdata=os.path.join(tmp, "LocalApp"), userprofile=tmp, temp_dir=os.path.join(tmp, "Temp")
+                )
+            )
+            self.assertFalse(
+                updater.is_risky_portable_location(
+                    app_dir=safe_dir, frozen=True, localappdata=os.path.join(tmp, "LocalApp"), userprofile=tmp, temp_dir=os.path.join(tmp, "Temp")
+                )
+            )
+            self.assertTrue(
+                updater.is_installed_copy(app_dir=inst_dir, frozen=True, localappdata=os.path.join(tmp, "LocalApp"))
+            )
+
+    def test_fetch_free_games_retries_on_transient_network_error(self):
+        import urllib.error
+
+        fake_resp = mock.MagicMock()
+        fake_resp.__enter__.return_value = fake_resp
+        fake_resp.read.return_value = b'{"data":{"Catalog":{"searchStore":{"elements":[]}}}}'
+
+        calls = {"n": 0}
+
+        def _flaky_urlopen(*args, **kwargs):
+            calls["n"] += 1
+            if calls["n"] < 2:
+                raise urllib.error.URLError("temporary dns failure")
+            return fake_resp
+
+        with mock.patch("epic_api.urllib.request.urlopen", side_effect=_flaky_urlopen):
+            active, upcoming = epic_api.fetch_free_games(lang="en", country="US", retry_delays=(0, 0))
+        self.assertEqual(calls["n"], 2)
+        self.assertEqual(active, [])
+        self.assertEqual(upcoming, [])
+
+    def test_repair_schedule_if_needed_heals_missing_exe(self):
+        cfg = dict(epic_claimer.DEFAULT_CONFIG)
+        cfg["schedule"] = dict(epic_claimer.DEFAULT_SCHEDULE, enabled=True)
+        fake_query = mock.MagicMock(
+            returncode=0,
+            stdout="<Task><Actions><Exec><Command>C:\\DeletedFolder\\EpicAutoClaim-GUI.exe</Command></Exec></Actions></Task>",
+        )
+        with mock.patch("epic_claimer.subprocess.run", return_value=fake_query), \
+             mock.patch.object(epic_claimer, "install_schedule", return_value=True) as mock_install:
+            repaired = epic_claimer.repair_schedule_if_needed(cfg, frozen=True)
+        if os.name == "nt":
+            self.assertTrue(repaired)
+            mock_install.assert_called_once()
+
+    def test_quick_mode_switch_preserves_discord_webhook(self):
+        import settings_gui
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_path = os.path.join(tmp, "config.json")
+            orig = dict(epic_claimer.DEFAULT_CONFIG)
+            orig["mode"] = "auto_claim"
+            orig["discord_webhook_url"] = "https://discord.com/api/webhooks/123456789012345678/abcDEF_123456"
+            orig["discord_mention"] = "@here"
+            epic_claimer.save_config(orig, cfg_path)
+
+            bridge = settings_gui.SettingsBridge()
+            with mock.patch.object(epic_claimer, "CONFIG_FILE", cfg_path), \
+                 mock.patch.object(settings_gui, "has_saved_login_profile", return_value=True):
+                res = bridge.save_settings({"mode": "notify_only", "language": "th", "quick_mode_switch": True})
+            self.assertTrue(res["ok"])
+            reloaded = epic_claimer.load_config(cfg_path)
+            self.assertEqual(reloaded["mode"], "notify_only")
+            self.assertEqual(reloaded["discord_webhook_url"], orig["discord_webhook_url"])
+            self.assertEqual(reloaded["discord_mention"], "@here")
+
+    def test_portable_swap_script_tray_detection_and_relaunch(self):
+        import updater
+
+        script = updater._build_portable_swap_script(
+            r"C:\Temp\User's Update\EpicAutoClaim-GUI-Portable.zip",
+            r"C:\Apps\Epic's AutoClaim",
+            4242,
+        )
+        self.assertIn("Win32_Process", script)
+        self.assertIn("Name='EpicAutoClaim-GUI.exe'", script)
+        self.assertIn("StartsWith($dstPrefix, [System.StringComparison]::OrdinalIgnoreCase)", script)
+        self.assertIn("$wasTray = $false", script)
+        self.assertIn("if ($p.CommandLine -like '*--tray*') { $wasTray = $true }", script)
+        self.assertIn("Stop-Process -Id $p.ProcessId -Force", script)
+        self.assertIn("$currentPid = 4242", script)
+        self.assertIn("Start-Process -FilePath $exe -ArgumentList '--tray'", script)
+        self.assertIn("Start-Process -FilePath $exe -ArgumentList '--settings'", script)
+        self.assertIn("C:\\Apps\\Epic''s AutoClaim", script)
+
+    def test_compute_total_saved_text_and_load_history_rows(self):
+        import settings_gui
+
+        self.assertEqual(settings_gui.compute_total_saved_text([], lang="en"), "$0.00")
+        self.assertEqual(settings_gui.compute_total_saved_text([], lang="th"), "฿0")
+        self.assertEqual(
+            settings_gui.compute_total_saved_text(
+                [{"status": "claimed", "original_price": 599.0, "currency": "THB"}], lang="th"
+            ),
+            "฿599",
+        )
+        self.assertEqual(
+            settings_gui.compute_total_saved_text(
+                [{"status": "claimed", "original_price": 599.5, "currency": "THB"}], lang="th"
+            ),
+            "฿599.50",
+        )
+        self.assertEqual(
+            settings_gui.compute_total_saved_text(
+                [{"status": "claimed", "original_price": 19.99, "currency": "USD"}], lang="en"
+            ),
+            "$19.99",
+        )
+        mixed = [
+            {"status": "claimed", "original_price": 300.0, "currency": "THB"},
+            {"status": "claimed", "original_price": 199.25, "currency": "THB"},
+            {"status": "claimed", "original_price": 15.0, "currency": "USD"},
+            {"status": "pending", "original_price": 999.0, "currency": "THB"},
+            {"status": "failed", "original_price": 50.0, "currency": "USD"},
+        ]
+        self.assertEqual(settings_gui.compute_total_saved_text(mixed, lang="th"), "฿499.25 + $15.00")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cache_path = os.path.join(tmp, "cache.json")
+            epic_claimer.save_cache(
+                {
+                    "_meta": {"last_checked_at": "2026-12-20T10:00:00Z"},
+                    "g1": {
+                        "title": "Sample Game",
+                        "claimed": True,
+                        "claimed_at": "2026-12-20T10:00:00Z",
+                        "image": "https://cdn1.epicgames.com/cover.jpg",
+                        "url": "https://store.epicgames.com/en-US/p/sample-game",
+                        "formatted_price": "฿599.00",
+                        "original_price": 599,
+                        "currency": "thb",
+                    },
+                },
+                cache_path,
+            )
+            with mock.patch.object(epic_claimer, "CACHE_FILE", cache_path):
+                result = settings_gui._load_history_rows(lang="th")
+            self.assertEqual(len(result), 3)
+            rows, claimed_count, last_checked = result
+            self.assertEqual(claimed_count, 1)
+            self.assertTrue(bool(last_checked))
+            self.assertEqual(len(rows), 1)
+            row = rows[0]
+            self.assertEqual(row["image"], "https://cdn1.epicgames.com/cover.jpg")
+            self.assertEqual(row["url"], "https://store.epicgames.com/en-US/p/sample-game")
+            self.assertEqual(row["formatted_price"], "฿599.00")
+            self.assertEqual(row["original_price"], 599.0)
+            self.assertEqual(row["currency"], "THB")
+
+    def test_quick_lang_switch_preserves_existing_settings(self):
+        import settings_gui
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_path = os.path.join(tmp, "config.json")
+            custom_sched = {
+                "enabled": True,
+                "on_logon": True,
+                "mode": "daily",
+                "time": "21:30",
+                "interval_hours": 6,
+            }
+            orig = dict(epic_claimer.DEFAULT_CONFIG)
+            orig["language"] = "en"
+            orig["country"] = "US"
+            orig["discord_webhook_url"] = "https://discord.com/api/webhooks/123456789012345678/abcDEF_123456"
+            orig["discord_mention"] = "@here"
+            orig["schedule"] = custom_sched
+            epic_claimer.save_config(orig, cfg_path)
+
+            bridge = settings_gui.SettingsBridge()
+            with mock.patch.object(epic_claimer, "CONFIG_FILE", cfg_path):
+                res = bridge.save_settings({"language": "th", "quick_lang_switch": True})
+            self.assertTrue(res["ok"])
+            reloaded = epic_claimer.load_config(cfg_path)
+            self.assertEqual(reloaded["language"], "th")
+            self.assertEqual(reloaded["country"], "TH")
+            self.assertEqual(reloaded["discord_webhook_url"], orig["discord_webhook_url"])
+            self.assertEqual(reloaded["discord_mention"], "@here")
+            self.assertEqual(reloaded["schedule"], custom_sched)
+
+    def test_get_free_games_backfills_missing_cache_metadata(self):
+        import epic_api
+        import settings_gui
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cache_path = os.path.join(tmp, "cache.json")
+            epic_claimer.save_cache(
+                {
+                    "game-1": {
+                        "title": "Old Cached Game",
+                        "claimed": True,
+                        "claimed_at": "2026-12-19T12:00:00Z",
+                    }
+                },
+                cache_path,
+            )
+            fake_active = [
+                {
+                    "id": "game-1",
+                    "title": "Old Cached Game",
+                    "url": "https://store.epicgames.com/th/p/old-cached-game",
+                    "formatted_price": "฿499.00",
+                    "original_price": 499.0,
+                    "currency": "THB",
+                    "image": "https://cdn1.epicgames.com/old-cached.jpg",
+                    "end": "2026-12-26T16:00:00.000Z",
+                }
+            ]
+            bridge = settings_gui.SettingsBridge()
+            with mock.patch.object(epic_claimer, "CACHE_FILE", cache_path), \
+                 mock.patch.object(epic_api, "fetch_free_games", return_value=(fake_active, [])):
+                res = bridge.get_free_games(lang="th", country="TH")
+            self.assertTrue(res["ok"])
+            self.assertEqual(len(res["games"]), 1)
+            reloaded = epic_claimer.load_cache(cache_path)
+            entry = reloaded["game-1"]
+            self.assertEqual(entry["image"], "https://cdn1.epicgames.com/old-cached.jpg")
+            self.assertEqual(entry["url"], "https://store.epicgames.com/th/p/old-cached-game")
+            self.assertEqual(entry["formatted_price"], "฿499.00")
+            self.assertEqual(entry["original_price"], 499.0)
+            self.assertEqual(entry["currency"], "THB")
+
+    def test_quick_theme_switch_persists_and_syncs_titlebar(self):
+        import settings_gui
+
+        self.assertEqual(epic_claimer.DEFAULT_CONFIG.get("theme"), "dark")
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_path = os.path.join(tmp, "config.json")
+            orig = dict(epic_claimer.DEFAULT_CONFIG)
+            orig["mode"] = "notify_only"
+            orig["discord_webhook_url"] = "https://discord.com/api/webhooks/123456789012345678/abcDEF_123456"
+            orig["schedule"] = dict(epic_claimer.DEFAULT_SCHEDULE, enabled=True, mode="daily", time="11:30")
+            epic_claimer.save_config(orig, cfg_path)
+
+            bridge = settings_gui.SettingsBridge()
+            with mock.patch.object(epic_claimer, "CONFIG_FILE", cfg_path), \
+                 mock.patch.object(settings_gui, "_apply_native_window_chrome") as mock_chrome:
+                res = bridge.save_settings({"theme": "light", "quick_theme_switch": True})
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["theme"], "light")
+            mock_chrome.assert_called_once_with(settings_gui.WINDOW_TITLE, dark=False)
+            reloaded = epic_claimer.load_config(cfg_path)
+            self.assertEqual(reloaded["theme"], "light")
+            self.assertEqual(reloaded["mode"], "notify_only")
+            self.assertEqual(reloaded["discord_webhook_url"], orig["discord_webhook_url"])
+            self.assertEqual(reloaded["schedule"]["time"], "11:30")
 
 
 if __name__ == "__main__":

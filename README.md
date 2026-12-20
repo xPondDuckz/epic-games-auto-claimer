@@ -5,7 +5,7 @@
 # Epic Games Auto-Claimer
 
 **Never miss a weekly free game on the Epic Games Store.**  
-*100% Local • Open Source • Zero Password Storage • Dark-Mode Windows App & System Tray*
+*100% Local • Open Source • Zero Password Storage • macOS/iOS-Style Dark & Light UI • 1-Click Updates*
 
 [![Latest Release](https://img.shields.io/github/v/release/xPondDuckz/epic-games-auto-claimer?style=for-the-badge&logo=github&color=0078F2)](https://github.com/xPondDuckz/epic-games-auto-claimer/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10B981?style=for-the-badge)](LICENSE)
@@ -24,12 +24,12 @@
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/preview-welcome.png?raw=true&v=1.2.1" alt="Welcome Screen" width="100%" /><br/>
+      <img src="docs/preview-welcome.png?raw=true&v=1.3.0" alt="Welcome Screen" width="100%" /><br/>
       <sub><b>First Launch</b> — Start in Safe Mode (zero login) or sign in via Edge / Chrome / Brave</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/preview-dashboard.png?raw=true&v=1.2.1" alt="Live Dashboard" width="100%" /><br/>
-      <sub><b>Dashboard</b> — Live &amp; upcoming free games, EN / ไทย switch, update changelog &amp; System Tray</sub>
+      <img src="docs/preview-dashboard.png?raw=true&v=1.3.0" alt="Live Dashboard" width="100%" /><br/>
+      <sub><b>Dashboard</b> — Dark &amp; Light Glass UI, 100% Auto-Save, Countdown, EN / ไทย &amp; 1-Click Updates</sub>
     </td>
   </tr>
 </table>
@@ -59,16 +59,17 @@ Pick the mode that fits your comfort level on first launch (you can switch anyti
 
 ## ⚡ Quick Start (3 Steps)
 
-1. **Download** **`EpicAutoClaim-GUI-Portable.zip`** from [**Releases**](https://github.com/xPondDuckz/epic-games-auto-claimer/releases/latest).
-2. **Extract** the ZIP to any folder (e.g. `C:\Tools\EpicAutoClaim`).
-3. **Run** **`EpicAutoClaim-GUI.exe`** -> pick **Safe Mode** (or sign in for Auto-Claim) -> click **Save & Start in System Tray**.
+1. **Download** **`EpicAutoClaim-Setup.exe`** from [**Releases**](https://github.com/xPondDuckz/epic-games-auto-claimer/releases/latest) *(or grab `EpicAutoClaim-GUI-Portable.zip` if you prefer portable)*.
+2. **Double-click** **`EpicAutoClaim-Setup.exe`** -> installs cleanly to `%LOCALAPPDATA%\Programs\EpicAutoClaim` (no Admin UAC required — deleting the file in Downloads won't stop the app!).
+3. **Pick Safe Mode** (or sign in for Auto-Claim) -> click **Save & Start in System Tray**. Future updates take **1 click inside the app** (SHA-256 verified).
 
 > **Windows SmartScreen**: Because this is a free open-source app without a paid code-signing certificate, Windows may show *"Windows protected your PC"*. Click **More info** -> **Run anyway**.
 
 <details>
-<summary><b>🐍 Run Directly from Python Source (Zero Binaries)</b></summary>
+<summary><b>🐍 Portable ZIP &amp; Python Source Setup (Zero Binaries)</b></summary>
 
-- **Windows Release (`EpicAutoClaim-GUI-Portable.zip`)**: Single clean Portable build — fast launch, zero `_MEI` temp cleanup warnings, and stores settings/logs cleanly in `%LOCALAPPDATA%\EpicAutoClaim`.
+- **Windows Installer (`EpicAutoClaim-Setup.exe` — ⭐ Recommended)**: Per-user Inno Setup installer (no Admin needed, shows in Windows Installed Apps, survives deleting `Downloads`, supports 1-click SHA-256 verified in-app updates).
+- **Portable ZIP (`EpicAutoClaim-GUI-Portable.zip`)**: Extract anywhere and run `EpicAutoClaim-GUI.exe` — zero `_MEI` temp warnings, stores settings/logs cleanly in `%LOCALAPPDATA%\EpicAutoClaim`.
 - **Python Source**: 100% plain-text auditability with zero `.exe` binaries (requires Python 3.10+ and 3 packages).
 
 ```powershell
@@ -181,16 +182,17 @@ English & Thai issues are welcome:
 
 ### ⚡ วิธีติดตั้งและเริ่มใช้งาน (3 ขั้นตอน — ไม่ต้องลง Python)
 
-1. **ดาวน์โหลด** ไฟล์ **`EpicAutoClaim-GUI-Portable.zip`** จากหน้า [**Releases ล่าสุด**](https://github.com/xPondDuckz/epic-games-auto-claimer/releases/latest)
-2. **แตกไฟล์ ZIP** ไปไว้ในโฟลเดอร์ถาวร (เช่น `C:\Tools\EpicAutoClaim`)
-3. **เปิด `EpicAutoClaim-GUI.exe`** -> เลือก **โหมดปลอดภัย** (หรือล็อกอินหากต้องการใช้ Auto-Claim) -> กด **บันทึกและเริ่มทำงานที่ System Tray**
+1. **ดาวน์โหลด** **`EpicAutoClaim-Setup.exe`** จากหน้า [**Releases ล่าสุด**](https://github.com/xPondDuckz/epic-games-auto-claimer/releases/latest) *(หรือเลือก `EpicAutoClaim-GUI-Portable.zip` หากต้องการแบบพกพา)*
+2. **ดับเบิลคลิกติดตั้ง** — ติดตั้งลง `%LOCALAPPDATA%\Programs\EpicAutoClaim` ทันที ไม่ต้องขอสิทธิ์ Admin และ **ลบไฟล์ Setup ใน Downloads ทิ้งได้โดยไม่ทำให้โปรแกรมหยุดทำงาน**
+3. **เลือก โหมดปลอดภัย** (หรือล็อกอินหากต้องการใช้ Auto-Claim) -> กด **บันทึกและเริ่มทำงานที่ System Tray** (รอบหน้ามีเวอร์ชันใหม่กด **อัปเดตเลย 1 คลิก** ในแอปได้ทันที พร้อมตรวจ SHA-256)
 
 > **หมายเหตุ SmartScreen**: หาก Windows ขึ้นเตือนสีฟ้า *"Windows protected your PC"* (เพราะเป็นแอปฟรี Open Source ที่ไม่ได้ซื้อใบรับรอง Code Signing) ให้กด **More info (ข้อมูลเพิ่มเติม)** -> **Run anyway (เรียกใช้ต่อไป)**
 
 <details>
-<summary><b>🐍 วิธีรันจากโค้ด Python โดยตรง (ไร้ไฟล์ .exe)</b></summary>
+<summary><b>🐍 รุ่น Portable ZIP &amp; วิธีรันจากโค้ด Python โดยตรง (ไร้ไฟล์ .exe)</b></summary>
 
-- **รุ่นดาวน์โหลดหลัก (`EpicAutoClaim-GUI-Portable.zip`)**: รวมเป็นรุ่นเดียวจบ เปิดไว ไม่มีเตือน `Temp\_MEI` และเก็บไฟล์ตั้งค่า/ประวัติ/log อย่างเป็นระเบียบใน `%LOCALAPPDATA%\EpicAutoClaim`
+- **ตัวติดตั้ง (`EpicAutoClaim-Setup.exe` — ⭐ แนะนำ)**: ดับเบิลคลิกติดตั้งจบ ถอนติดตั้งผ่าน Windows Settings ได้ และอัปเดตในแอปได้ใน 1 คลิก
+- **รุ่น Portable (`EpicAutoClaim-GUI-Portable.zip`)**: แตกไฟล์แล้วรันได้เลย ไม่มีเตือน `Temp\_MEI` และเก็บไฟล์ตั้งค่า/ประวัติ/log อย่างเป็นระเบียบใน `%LOCALAPPDATA%\EpicAutoClaim`
 - **รันจากโค้ด Python โดยตรง** (ไร้ไฟล์ `.exe` 100%):
   ```powershell
   git clone https://github.com/xPondDuckz/epic-games-auto-claimer.git
