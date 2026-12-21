@@ -14,12 +14,17 @@ AppSupportURL=https://github.com/xPondDuckz/epic-games-auto-claimer/issues
 AppUpdatesURL=https://github.com/xPondDuckz/epic-games-auto-claimer/releases
 DefaultDirName={localappdata}\Programs\EpicAutoClaim
 DefaultGroupName=Epic Games Auto-Claimer
+DisableWelcomePage=no
 DisableProgramGroupPage=yes
+DisableReadyPage=yes
 PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=..\dist
 OutputBaseFilename=EpicAutoClaim-Setup
 SetupIconFile=..\assets\app_icon.ico
+WizardImageFile=wizard_sidebar.bmp
+WizardSmallImageFile=wizard_small.bmp
+WizardImageStretch=yes
+WizardResizable=no
 UninstallDisplayIcon={app}\EpicAutoClaim-GUI.exe
 UninstallDisplayName=Epic Games Auto-Claimer
 Compression=lzma2/max
@@ -33,6 +38,11 @@ AppMutex=Local\EpicGamesAutoClaimerTray,Local\EpicGamesAutoClaimerSettings
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Messages]
+SetupWindowTitle=Epic Games Auto-Claimer Setup
+WelcomeLabel1=Epic Games Auto-Claimer
+WelcomeLabel2=Never miss a weekly free game on the Epic Games Store.%n%n• 100% local & open source — zero password storage%n• Safe Mode (ToS-safe) or optional Auto-Claim%n• 1-click SHA-256 verified updates%n%nInstalls cleanly to your user folder (no Admin required). Click Next to continue.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
