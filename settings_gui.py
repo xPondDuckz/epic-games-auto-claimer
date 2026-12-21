@@ -12,7 +12,7 @@ import webbrowser
 # =============================================================================
 # App Metadata — Edit your name & GitHub URL below before publishing/building!
 # =============================================================================
-APP_VERSION = "1.3.1"
+APP_VERSION = "1.4.0"
 APP_AUTHOR = "xPondDuckz"
 APP_GITHUB_URL = "https://github.com/xPondDuckz/epic-games-auto-claimer"
 APP_LICENSE = "MIT License"
@@ -253,13 +253,15 @@ def has_saved_login_profile(profile_dir=None, cache_path=None):
 
 
 def _load_history_rows(lang="en"):
+    from datetime import datetime, timezone
     import epic_claimer
-    from epic_api import format_local_date
+    from epic_api import format_local_date, parse_iso_utc
 
     cache = epic_claimer.load_cache(epic_claimer.CACHE_FILE)
     meta = cache.get("_meta") if isinstance(cache.get("_meta"), dict) else {}
     last_iso = meta.get("last_checked_at")
     last_checked = format_local_date(last_iso, lang=lang) if last_iso else ""
+    now_utc = datetime.now(timezone.utc)
 
     items = [
         (gid, entry)
@@ -280,11 +282,12 @@ def _load_history_rows(lang="en"):
         is_claimed = bool(entry.get("claimed"))
         if is_claimed:
             claimed_count += 1
-            status = "claimed"
+            status = "already_owned" if entry.get("claim_source") == "already_owned" else "claimed"
         elif entry.get("last_error"):
             status = "failed"
         else:
-            status = "pending"
+            end_dt = parse_iso_utc(entry.get("end"))
+            status = "missed" if (end_dt is not None and end_dt < now_utc) else "pending"
         ts_iso = entry.get("claimed_at") or entry.get("notified_at")
         rows.append({
             "id": gid,
@@ -307,7 +310,7 @@ def compute_total_saved_text(rows, lang="en"):
     default_cur = "THB" if lang == "th" else "USD"
     totals = {}
     for r in rows or []:
-        if r.get("status") != "claimed":
+        if r.get("status") not in ("claimed", "already_owned"):
             continue
         try:
             amt = float(r.get("original_price") or 0.0)
@@ -437,6 +440,7 @@ class SettingsBridge:
         signed_in = has_saved_login_profile()
         account_name = str(meta.get("account_name") or "").strip() if signed_in else ""
 
+        import tray_app
         import updater
 
         threading.Thread(
@@ -449,6 +453,7 @@ class SettingsBridge:
             "config": {
                 "language": lang,
                 "theme": "light" if cfg.get("theme") == "light" else "dark",
+                "font_style": cfg.get("font_style") if cfg.get("font_style") in ("modern", "editorial", "tech") else "modern",
                 "country": cfg.get("country", "TH" if lang == "th" else "US"),
                 "mode": cfg.get("mode", "notify_only"),
                 "browser_path": cfg.get("browser_path", ""),
@@ -472,6 +477,7 @@ class SettingsBridge:
             "signed_in": signed_in,
             "account_name": account_name,
             "toast_enabled": notifier.is_windows_toast_enabled(),
+            "tray_running": tray_app.is_tray_already_running(),
             "history": rows,
             "profile_dir": epic_claimer.PROFILE_DIR,
             "app": {
@@ -488,6 +494,7 @@ class SettingsBridge:
         }
 
     def get_free_games(self, lang="en", country="US"):
+        from datetime import datetime, timezone
         import epic_api
         import epic_claimer
 
@@ -496,7 +503,6 @@ class SettingsBridge:
         try:
             active, upcoming = epic_api.fetch_free_games(lang=lang, country=country, timeout=12)
             cache = epic_claimer.load_cache(epic_claimer.CACHE_FILE)
-            cache_changed = False
             out = []
             for g in active:
                 gid = g.get("id")
@@ -505,13 +511,16 @@ class SettingsBridge:
                     for field in ("image", "url", "formatted_price"):
                         if not entry.get(field) and g.get(field):
                             entry[field] = g[field]
-                            cache_changed = True
                     if not entry.get("original_price") and g.get("original_price"):
                         entry["original_price"] = float(g["original_price"])
-                        cache_changed = True
                     if not entry.get("currency") and g.get("currency"):
                         entry["currency"] = g["currency"]
-                        cache_changed = True
+                if entry.get("claimed"):
+                    claim_status = "already_owned" if entry.get("claim_source") == "already_owned" else "claimed"
+                elif entry.get("last_error"):
+                    claim_status = "failed"
+                else:
+                    claim_status = "claimable"
                 out.append({
                     "id": gid,
                     "title": g.get("title") or "Untitled",
@@ -521,9 +530,9 @@ class SettingsBridge:
                     "end": g.get("end") or "",
                     "end_formatted": epic_api.format_local_date(g.get("end"), lang=lang),
                     "owned": bool(entry.get("claimed")),
+                    "claim_status": claim_status,
+                    "claim_error": str(entry.get("last_error") or ""),
                 })
-            if cache_changed:
-                epic_claimer.save_cache(cache, epic_claimer.CACHE_FILE)
             upcoming_out = []
             for g in upcoming:
                 upcoming_out.append({
@@ -535,9 +544,48 @@ class SettingsBridge:
                     "start_formatted": epic_api.format_local_date(g.get("start"), lang=lang),
                     "end_formatted": epic_api.format_local_date(g.get("end"), lang=lang),
                 })
-            return {"ok": True, "games": out, "upcoming": upcoming_out}
+            meta = cache.setdefault("_meta", {})
+            meta["last_free_games_cache"] = {
+                "games": out,
+                "upcoming": upcoming_out,
+                "cached_at": datetime.now(timezone.utc).isoformat(),
+            }
+            epic_claimer.save_cache(cache, epic_claimer.CACHE_FILE)
+            return {"ok": True, "offline": False, "games": out, "upcoming": upcoming_out}
         except Exception as exc:
-            return {"ok": False, "games": [], "upcoming": [], "error": str(exc)}
+            try:
+                cache = epic_claimer.load_cache(epic_claimer.CACHE_FILE)
+                meta = cache.get("_meta") if isinstance(cache.get("_meta"), dict) else {}
+                saved = meta.get("last_free_games_cache")
+                if isinstance(saved, dict) and (saved.get("games") or saved.get("upcoming")):
+                    return {
+                        "ok": True,
+                        "offline": True,
+                        "games": saved.get("games") or [],
+                        "upcoming": saved.get("upcoming") or [],
+                        "cached_at": epic_api.format_local_date(saved.get("cached_at"), lang=lang),
+                        "error": str(exc),
+                    }
+            except Exception:
+                pass
+            return {"ok": False, "offline": True, "games": [], "upcoming": [], "error": str(exc)}
+
+    def get_tray_status(self):
+        import tray_app
+
+        return {"ok": True, "running": tray_app.is_tray_already_running()}
+
+    def start_tray(self):
+        import epic_claimer
+        import tray_app
+
+        try:
+            if not tray_app.is_tray_already_running():
+                epic_claimer._launch_tray_detached()
+                time.sleep(0.5)
+            return {"ok": True, "running": tray_app.is_tray_already_running()}
+        except Exception as exc:
+            return {"ok": False, "running": tray_app.is_tray_already_running(), "error": str(exc)}
 
     def get_history(self, lang="en"):
         lang = "th" if lang == "th" else "en"
@@ -593,6 +641,14 @@ class SettingsBridge:
             _apply_native_window_chrome(WINDOW_TITLE, dark=(theme == "dark"))
             return {"ok": True, "theme": theme}
 
+        if data.get("quick_font_switch"):
+            fs = str(data.get("font_style") or "modern").strip().lower()
+            if fs not in ("modern", "editorial", "tech"):
+                fs = "modern"
+            cfg["font_style"] = fs
+            epic_claimer.save_config(cfg, epic_claimer.CONFIG_FILE)
+            return {"ok": True, "font_style": fs}
+
         if data.get("quick_mode_switch"):
             if mode_key == "auto_claim" and not has_saved_login_profile():
                 return {"ok": False, "error": GUI_STRINGS[lang]["err_login_required"]}
@@ -623,6 +679,8 @@ class SettingsBridge:
             cfg["theme"] = "light" if data.get("theme") == "light" else "dark"
         else:
             cfg["theme"] = "light" if cfg.get("theme") == "light" else "dark"
+        fs = str(data.get("font_style") or cfg.get("font_style") or "modern").strip().lower()
+        cfg["font_style"] = fs if fs in ("modern", "editorial", "tech") else "modern"
         cfg["country"] = "TH" if lang == "th" else "US"
         cfg["mode"] = mode_key
         cfg["browser_path"] = str(data.get("browser_path") or "").strip()

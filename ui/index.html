@@ -64,8 +64,21 @@
     --option-bg: #1C1D23;
     --radius: 16px;
     --radius-sm: 11px;
-    --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'IBM Plex Sans Thai', 'Leelawadee UI', 'Noto Sans Thai', system-ui, sans-serif;
-    --font-mono: 'SF Mono', 'Cascadia Mono', 'Consolas', 'Courier New', monospace;
+    --font-display: 'Segoe UI Variable Display', 'SF Pro Display', 'Bahnschrift', 'Leelawadee UI', 'Noto Sans Thai', system-ui, sans-serif;
+    --font-ui: 'Segoe UI Variable Text', 'SF Pro Text', 'Leelawadee UI', 'Noto Sans Thai', system-ui, sans-serif;
+    --font-mono: 'Cascadia Code', 'Cascadia Mono', 'SF Mono', 'Consolas', monospace;
+  }
+
+  [data-font="editorial"] {
+    --font-display: 'Georgia', 'Cambria', 'Palatino Linotype', 'Leelawadee UI', serif;
+    --font-ui: 'Segoe UI Variable Text', 'Leelawadee UI', system-ui, sans-serif;
+    --font-mono: 'Cascadia Code', 'Consolas', monospace;
+  }
+
+  [data-font="tech"] {
+    --font-display: 'Cascadia Code', 'Cascadia Mono', 'Consolas', 'Leelawadee UI', monospace;
+    --font-ui: 'Segoe UI Variable Text', 'Leelawadee UI', system-ui, sans-serif;
+    --font-mono: 'Cascadia Code', 'Consolas', monospace;
   }
 
   [data-theme="light"] {
@@ -2975,6 +2988,302 @@
   .onb-status.warn { color: var(--warning-text); }
   .onb-field-label svg { color: var(--accent); }
   .dc-preview-wrap { border-color: var(--border-strong); }
+
+  /* Live System Tray Status Bar in Sidebar */
+  .tray-status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 7px 9px;
+    border-radius: 10px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    margin-bottom: 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .tray-status-left { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+  .tray-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--muted); }
+  .tray-dot.on { background: var(--success); box-shadow: 0 0 8px color-mix(in srgb, var(--success) 75%, transparent); }
+  .tray-start-btn {
+    border: 1px solid var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-family: var(--font-ui);
+    font-size: 10.5px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+  }
+  .tray-start-btn:hover { background: var(--accent); color: #FFFFFF; }
+
+  /* Interactive Animated Discord 3-Step Guide */
+  .webhook-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .guide-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 99px;
+    border: 1px solid var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-family: var(--font-ui);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .guide-toggle-btn:hover { background: var(--accent); color: #FFFFFF; }
+  .dc-guide-box {
+    margin-top: 8px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    padding: 11px 14px;
+    color: var(--text);
+  }
+  .dc-guide-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .dc-guide-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .dc-step-num {
+    width: 18px;
+    height: 18px;
+    border-radius: 99px;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    border: 1px solid var(--accent-border);
+    font-size: 10.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* Rich Game Status & Error Hint on Cards/History */
+  .game-err-note {
+    font-size: 11px;
+    color: var(--danger-text);
+    background: var(--danger-soft);
+    border: 1px solid var(--danger-border);
+    border-radius: 7px;
+    padding: 4px 8px;
+    line-height: 1.35;
+  }
+  .hist-err-note {
+    font-size: 11px;
+    color: var(--danger-text);
+    margin-top: 2px;
+  }
+  .pill-owned {
+    background: color-mix(in srgb, #32ADE6 15%, transparent);
+    color: var(--accent-text);
+    border-color: color-mix(in srgb, #32ADE6 32%, transparent);
+  }
+
+  /* === Apple Spring Micro-Interactions === */
+  .nav-list { position: relative; }
+  .nav-glider {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    border-radius: 11px;
+    background: var(--surface-hover);
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), height 0.24s ease, opacity 0.16s ease;
+  }
+  .nav-glider.ready { opacity: 1; }
+  .nav-item { z-index: 1; }
+  .nav-list.has-glider .nav-item.active {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  .segmented { position: relative; }
+  .seg-glider {
+    position: absolute;
+    top: 2.5px;
+    bottom: 2.5px;
+    left: 0;
+    border-radius: 7px;
+    background: var(--seg-thumb);
+    box-shadow: var(--seg-thumb-shadow);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), width 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+  }
+  .seg-glider.ready { opacity: 1; }
+  .seg-btn { position: relative; z-index: 1; }
+  .segmented.has-glider .seg-btn.active {
+    background: transparent;
+    box-shadow: none;
+  }
+
+  /* Inline Tactile Copy Feedback */
+  .copy-link-btn.is-copied {
+    background: var(--success-soft);
+    border-color: color-mix(in srgb, var(--success) 42%, transparent);
+    color: var(--success-text);
+    transform: scale(1.04);
+  }
+
+  /* Staggered Card Entrance */
+  @keyframes cardRise {
+    from { opacity: 0; transform: translateY(10px) scale(0.985); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .game-card-anim {
+    animation: cardRise 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 50ms);
+  }
+
+  /* Subtle Liquid Glass Mouse-Following Sheen on Game & KPI Cards */
+  .game-card, .kpi-card { position: relative; overflow: hidden; }
+  .game-card::after, .kpi-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.08), transparent 65%);
+    transition: opacity 0.22s ease;
+  }
+  [data-theme="light"] .game-card::after,
+  [data-theme="light"] .kpi-card::after {
+    background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(0, 122, 255, 0.07), transparent 65%);
+  }
+  .game-card:hover::after, .kpi-card:hover::after { opacity: 1; }
+
+  /* Refresh Icon Spin */
+  @keyframes spinOnce {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+  .btn-spin-icon svg {
+    animation: spinOnce 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Live Apple Tabular Glass Countdown Widget */
+  .cd-widget {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px 3px 7px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    color: var(--accent-text);
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+    line-height: 1;
+  }
+  .cd-widget.urgent {
+    background: var(--warning-soft);
+    border-color: color-mix(in srgb, var(--warning) 36%, transparent);
+    color: var(--warning-text);
+  }
+  .cd-widget.critical {
+    background: var(--danger-soft);
+    border-color: var(--danger-border);
+    color: var(--danger-text);
+  }
+  .cd-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    flex-shrink: 0;
+    animation: cdBlink 1.8s ease-in-out infinite;
+  }
+  @keyframes cdBlink {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.38; transform: scale(0.82); }
+  }
+  .cd-units {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .cd-unit {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 1px;
+    padding: 2px 4.5px;
+    border-radius: 5px;
+    background: rgba(0, 0, 0, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  [data-theme="light"] .cd-unit {
+    background: rgba(255, 255, 255, 0.72);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  }
+  .cd-unit small {
+    font-size: 9px;
+    font-weight: 600;
+    opacity: 0.78;
+  }
+  .cd-sep {
+    opacity: 0.55;
+    font-weight: 700;
+    padding: 0 0.5px;
+  }
+
+  /* 3-Voice Typography Hierarchy (Display + UI + Tabular Mono) */
+  .page-title, .brand-title, .onb-title, .card-title, .modal-title {
+    font-family: var(--font-display);
+  }
+  .page-title { font-size: 25px; font-weight: 700; letter-spacing: -0.03em; }
+  [data-font="editorial"] .page-title { font-size: 26px; letter-spacing: -0.015em; }
+  [data-font="tech"] .page-title { font-size: 22px; letter-spacing: -0.02em; }
+  .game-title { font-family: var(--font-display); letter-spacing: -0.015em; }
+  .kpi-val, .cd-widget, .brand-badge, #about-ver-pill, .price-old, .price-free {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-val { letter-spacing: -0.03em; }
+  .brand-badge { font-size: 10.5px; letter-spacing: 0.01em; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav-glider, .seg-glider, .game-card-anim, .btn-spin-icon svg {
+      animation: none !important;
+      transition: none !important;
+    }
+    .game-card::after, .kpi-card::after { display: none; }
+  }
 </style>
 </head>
 <body class="app-loading">
@@ -3036,6 +3345,13 @@
     </nav>
 
     <div class="sidebar-footer">
+      <div class="tray-status-bar" id="tray-status-bar">
+        <span class="tray-status-left">
+          <span class="tray-dot" id="tray-status-dot"></span>
+          <span id="tray-status-text" data-i18n="tray_stopped">Tray Stopped</span>
+        </span>
+        <button type="button" class="tray-start-btn hidden" id="btn-start-tray" onclick="handleStartTray()" data-i18n="btn_start_tray">Start</button>
+      </div>
       <div class="lang-label" data-i18n="theme_label">Appearance</div>
       <div class="segmented theme-segmented" role="group" aria-label="Theme Switcher">
         <button class="seg-btn active" id="btn-theme-dark" onclick="setTheme('dark')">
@@ -3174,8 +3490,9 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
               </span>
               <span data-i18n="card_free_games">Live Free Games</span>
+              <span class="pill pill-warning hidden" id="offline-games-pill" style="font-size:11px;padding:2px 8px"></span>
             </div>
-            <button class="btn btn-sm" onclick="loadFreeGames(true)">
+            <button class="btn btn-sm" onclick="triggerSpin(this); loadFreeGames(true)">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
               <span data-i18n="btn_refresh">Refresh</span>
             </button>
@@ -3218,7 +3535,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
             <input type="text" class="input" id="history-search" placeholder="Search games..." oninput="renderHistoryTable()" />
           </div>
-          <button class="btn" onclick="refreshHistory()">
+          <button class="btn" onclick="triggerSpin(this); refreshHistory()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
             <span data-i18n="btn_refresh">Refresh</span>
           </button>
@@ -3388,7 +3705,21 @@
           </div>
 
           <div class="form-row" style="flex-direction:column;align-items:stretch;gap:6px;margin-top:8px">
-            <div class="form-label" data-i18n="lbl_webhook">Discord Webhook URL (Optional)</div>
+            <div class="webhook-label-row">
+              <div class="form-label" data-i18n="lbl_webhook">Discord Webhook URL (Optional)</div>
+              <button type="button" class="guide-toggle-btn" id="btn-discord-guide" onclick="toggleDiscordGuide()">
+                <span data-i18n="btn_discord_guide">? How to get URL (15s)</span>
+              </button>
+            </div>
+            <div class="dc-guide-box hidden" id="discord-guide-box">
+              <ol class="dc-guide-list">
+                <li><span class="dc-step-num">1</span><span data-i18n="dc_s1">Create a text channel in your Discord server (e.g. #free-games).</span></li>
+                <li><span class="dc-step-num">2</span><span data-i18n="dc_s2">Right-click that channel → click Edit Channel.</span></li>
+                <li><span class="dc-step-num">3</span><span data-i18n="dc_s3">Go to Integrations → click Webhooks.</span></li>
+                <li><span class="dc-step-num">4</span><span data-i18n="dc_s4">Click New Webhook.</span></li>
+                <li><span class="dc-step-num">5</span><span data-i18n="dc_s5">Click Copy Webhook URL, paste it below, and click Save.</span></li>
+              </ol>
+            </div>
             <div class="input-group" style="margin-top:2px">
               <div class="pw-wrap">
                 <input type="password" class="input" id="inp-webhook" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" oninput="syncNotifyButtons()" />
@@ -3457,6 +3788,18 @@
                 <label for="inp-interval" data-i18n="lbl_interval">Interval (1–24 hours)</label>
                 <input type="number" class="input" id="inp-interval" min="1" max="24" value="6" />
               </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-label-group">
+              <div class="form-label" data-i18n="lbl_font_style">Typography Style</div>
+              <div class="form-hint" data-i18n="hint_font_style">Switch heading &amp; numeric font pairing (100% local system fonts).</div>
+            </div>
+            <div class="segmented" style="width:270px;grid-template-columns:1fr 1fr 1fr">
+              <button type="button" class="seg-btn active" id="font-modern" onclick="setFontStyle('modern')" data-i18n="font_modern">Modern</button>
+              <button type="button" class="seg-btn" id="font-editorial" onclick="setFontStyle('editorial')" data-i18n="font_editorial">Editorial</button>
+              <button type="button" class="seg-btn" id="font-tech" onclick="setFontStyle('tech')" data-i18n="font_tech">Tech</button>
             </div>
           </div>
 
@@ -3577,7 +3920,7 @@
             <div>
               <div style="font-size:19px;font-weight:700;color:var(--heading)">Epic Games Auto-Claimer</div>
               <div class="pill-list" style="margin-top:6px">
-                <span class="pill pill-accent" id="about-ver-pill">v1.3.1</span>
+                <span class="pill pill-accent" id="about-ver-pill">v1.4.0</span>
                 <span class="pill pill-success" id="about-lic-pill">MIT License</span>
                 <span class="pill pill-neutral" data-i18n="pill_local">100% Local</span>
               </div>
@@ -3825,6 +4168,11 @@ const I18N = {
     theme_label: "Appearance",
     theme_dark: "Dark",
     theme_light: "Light",
+    lbl_font_style: "Typography Style",
+    hint_font_style: "Switch heading & numeric font pairing (100% local system fonts).",
+    font_modern: "Modern",
+    font_editorial: "Editorial",
+    font_tech: "Tech",
     page_dashboard_title: "Dashboard",
     page_dashboard_sub: "Monitor live Epic Games Store freebies and claim on demand.",
     page_history_title: "Claimed History",
@@ -3895,8 +4243,21 @@ const I18N = {
     hist_col_date: "Date",
     hist_empty: "No games tracked yet.",
     badge_claimed: "Claimed",
+    badge_already_owned: "Already Owned",
+    badge_missed: "Missed",
     badge_failed: "Failed",
     badge_pending: "Pending",
+    tray_running: "Running in Tray",
+    tray_stopped: "Tray Stopped",
+    btn_start_tray: "Start",
+    tray_started_toast: "Background System Tray started!",
+    offline_pill: "Offline · showing last saved",
+    btn_discord_guide: "? How to get URL",
+    dc_s1: "Create a text channel in your Discord server (e.g. #free-games).",
+    dc_s2: "Right-click that channel → click Edit Channel.",
+    dc_s3: "Go to Integrations → click Webhooks.",
+    dc_s4: "Click New Webhook.",
+    dc_s5: "Click Copy Webhook URL, paste it below, and click Save.",
     badge_in_library: "In Library",
     badge_claimable: "Claimable",
     badge_coming_soon: "Coming Soon",
@@ -4021,6 +4382,7 @@ const I18N = {
     countdown_left: "{time} left",
     countdown_ended: "Ending soon",
     btn_copy_link: "Copy link",
+    btn_copied_inline: "Copied ✓",
     link_copied: "Store link copied!",
     autosave_saving: "Saving...",
     autosave_saved: "Saved ✓",
@@ -4044,6 +4406,11 @@ const I18N = {
     theme_label: "โหมดสี",
     theme_dark: "มืด",
     theme_light: "สว่าง",
+    lbl_font_style: "สไตล์ฟอนต์ (Typography)",
+    hint_font_style: "เปลี่ยนคู่ฟอนต์หัวข้อและตัวเลขในแอป (ใช้ฟอนต์ในเครื่อง 100%)",
+    font_modern: "โมเดิร์น",
+    font_editorial: "คลาสสิก",
+    font_tech: "เทค",
     page_dashboard_title: "แดชบอร์ด",
     page_dashboard_sub: "ติดตามเกมแจกฟรี Epic Games Store แบบเรียลไทม์และกดรับได้ทันที",
     page_history_title: "ประวัติการรับเกม",
@@ -4113,9 +4480,22 @@ const I18N = {
     hist_col_game: "ชื่อเกม",
     hist_col_date: "วันที่",
     hist_empty: "ยังไม่มีประวัติการรับเกม",
-    badge_claimed: "รับแล้ว",
-    badge_failed: "ล้มเหลว",
-    badge_pending: "รอดำเนินการ",
+    badge_claimed: "กดรับแล้ว",
+    badge_already_owned: "เคยมีในคลังแล้ว",
+    badge_missed: "พลาด (หมดเขต)",
+    badge_failed: "รับไม่สำเร็จ",
+    badge_pending: "รอกดรับ",
+    tray_running: "ทำงานเบื้องหลังอยู่",
+    tray_stopped: "เบื้องหลังปิดอยู่",
+    btn_start_tray: "เปิด",
+    tray_started_toast: "เปิดการทำงานเบื้องหลังใน System Tray แล้ว!",
+    offline_pill: "ออฟไลน์ · ข้อมูลล่าสุด",
+    btn_discord_guide: "? วิธีเอาลิงก์ Webhook",
+    dc_s1: "สร้างห้องแชทในเซิร์ฟเวอร์ Discord 1 ห้อง (เช่น #free-games)",
+    dc_s2: "คลิกขวาที่ห้องแชทนั้น → กด แก้ไขช่อง (Edit Channel)",
+    dc_s3: "ไปที่ การรวม (Integrations) → กด Webhooks",
+    dc_s4: "กดปุ่ม เว็บฮุกใหม่ (New Webhook)",
+    dc_s5: "กด คัดลอก URL เว็บฮุก (Copy Webhook URL) แล้วนำมาวางด้านล่าง + กดบันทึก",
     badge_in_library: "มีในคลังแล้ว",
     badge_claimable: "กดรับฟรีได้",
     badge_coming_soon: "เร็วๆ นี้",
@@ -4240,6 +4620,7 @@ const I18N = {
     countdown_left: "เหลือ {time}",
     countdown_ended: "ใกล้หมดเขต",
     btn_copy_link: "คัดลอกลิงก์",
+    btn_copied_inline: "คัดลอกแล้ว ✓",
     link_copied: "คัดลอกลิงก์เกมแล้ว!",
     autosave_saving: "กำลังบันทึก...",
     autosave_saved: "บันทึกแล้ว ✓",
@@ -4257,6 +4638,7 @@ const I18N = {
 const state = {
   lang: 'en',
   theme: 'dark',
+  fontStyle: 'modern',
   mode: 'auto_claim',
   firstRun: false,
   signedIn: false,
@@ -4266,7 +4648,11 @@ const state = {
   busy: false,
   history: [],
   browsers: [],
-  app: { version: '1.3.1', author: '', github_url: '', license: 'MIT License', is_installed: false, risky_location: false },
+  app: { version: '1.4.0', author: '', github_url: '', license: 'MIT License', is_installed: false, risky_location: false },
+  trayRunning: false,
+  discordGuideOpen: false,
+  discordGuideStep: 0,
+  discordGuideTimer: null,
   updateResult: null,
   savedSnapshot: '',
   profileDir: '',
@@ -4356,6 +4742,58 @@ function toggleActivityLog() {
   updateActivityToggleUI();
 }
 
+function syncNavGlider(animate = true) {
+  const nav = document.querySelector('.nav-list');
+  if (!nav) return;
+  let glider = nav.querySelector('.nav-glider');
+  if (!glider) {
+    glider = document.createElement('div');
+    glider.className = 'nav-glider';
+    nav.prepend(glider);
+    nav.classList.add('has-glider');
+  }
+  const active = nav.querySelector('.nav-item.active');
+  if (!active || active.offsetHeight === 0) return;
+  if (!animate) glider.style.transition = 'none';
+  glider.style.height = active.offsetHeight + 'px';
+  glider.style.transform = `translateY(${active.offsetTop}px)`;
+  glider.classList.add('ready');
+  if (!animate) {
+    void glider.offsetHeight;
+    glider.style.transition = '';
+  }
+}
+
+function syncAllSegGliders(animate = true) {
+  document.querySelectorAll('.segmented').forEach(seg => {
+    const active = seg.querySelector('.seg-btn.active');
+    if (!active || active.offsetWidth === 0) return;
+    let glider = seg.querySelector('.seg-glider');
+    if (!glider) {
+      glider = document.createElement('div');
+      glider.className = 'seg-glider';
+      seg.prepend(glider);
+      seg.classList.add('has-glider');
+    }
+    if (!animate) glider.style.transition = 'none';
+    glider.style.width = active.offsetWidth + 'px';
+    glider.style.transform = `translateX(${active.offsetLeft}px)`;
+    glider.classList.add('ready');
+    if (!animate) {
+      void glider.offsetWidth;
+      glider.style.transition = '';
+    }
+  });
+}
+
+function triggerSpin(btn) {
+  if (!btn) return;
+  btn.classList.remove('btn-spin-icon');
+  void btn.offsetWidth;
+  btn.classList.add('btn-spin-icon');
+  setTimeout(() => btn.classList.remove('btn-spin-icon'), 600);
+}
+
 function switchTab(tab) {
   if (tab === 'account') {
     switchTab('settings');
@@ -4370,6 +4808,10 @@ function switchTab(tab) {
   });
   document.querySelectorAll('.page').forEach(pg => {
     pg.classList.toggle('active', pg.id === 'page-' + tab);
+  });
+  requestAnimationFrame(() => {
+    syncNavGlider(true);
+    syncAllSegGliders(false);
   });
 }
 
@@ -4394,6 +4836,22 @@ function setAutoSavePill(text, kind = 'success', autoHideMs = 1600) {
   }
 }
 
+function setFontStyle(style, persist = true) {
+  const valid = ['modern', 'editorial', 'tech'].includes(style) ? style : 'modern';
+  state.fontStyle = valid;
+  document.documentElement.setAttribute('data-font', valid);
+  ['modern', 'editorial', 'tech'].forEach(k => {
+    const b = document.getElementById('font-' + k);
+    if (b) b.classList.toggle('active', k === valid);
+  });
+  requestAnimationFrame(() => syncAllSegGliders(state.initialized));
+  if (persist && state.initialized) {
+    callApi('save_settings', { font_style: valid, quick_font_switch: true })
+      .then(res => { if (res && res.ok) setAutoSavePill(t('autosave_saved'), 'success', 1400); })
+      .catch(() => {});
+  }
+}
+
 function setTheme(theme, persist = true) {
   state.theme = theme === 'light' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', state.theme);
@@ -4401,6 +4859,7 @@ function setTheme(theme, persist = true) {
   const lightBtn = document.getElementById('btn-theme-light');
   if (darkBtn) darkBtn.classList.toggle('active', state.theme === 'dark');
   if (lightBtn) lightBtn.classList.toggle('active', state.theme === 'light');
+  requestAnimationFrame(() => syncAllSegGliders(state.initialized));
   if (persist && state.initialized) {
     callApi('save_settings', { theme: state.theme, quick_theme_switch: true }).catch(() => {});
   }
@@ -4415,6 +4874,7 @@ function setLanguage(lang, persist = true) {
   const onbTh = document.getElementById('onb-lang-th');
   if (onbEn) onbEn.classList.toggle('active', state.lang === 'en');
   if (onbTh) onbTh.classList.toggle('active', state.lang === 'th');
+  requestAnimationFrame(() => syncAllSegGliders(state.initialized));
 
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const key = el.getAttribute('data-i18n');
@@ -4453,6 +4913,7 @@ function setLanguage(lang, persist = true) {
   if (state.upcomingGamesCache) renderUpcomingGames(state.upcomingGamesCache);
   renderUpdateStatus();
   renderDiscordPreview();
+  updateTrayStatusUI();
 
   if (persist && state.initialized) {
     callApi('save_settings', { language: state.lang, quick_lang_switch: true })
@@ -4472,6 +4933,7 @@ function setMode(mode, userTriggered = false) {
   state.mode = mode === 'notify_only' ? 'notify_only' : 'auto_claim';
   document.getElementById('mode-auto').classList.toggle('active', state.mode === 'auto_claim');
   document.getElementById('mode-notify').classList.toggle('active', state.mode === 'notify_only');
+  requestAnimationFrame(() => syncAllSegGliders(state.initialized));
   const tosWarn = document.getElementById('tos-warning-box');
   if (tosWarn) tosWarn.classList.toggle('hidden', state.mode !== 'auto_claim');
   const autoBox = document.getElementById('auto-claim-only-settings');
@@ -5013,32 +5475,71 @@ function populateBrowsers(browsers, selectedPath) {
   updateBrowserVisuals(targetVal);
 }
 
-function formatCountdown(isoStr) {
-  if (!isoStr) return { text: '', urgent: false };
+function renderCountdownInner(isoStr) {
+  if (!isoStr) return { html: '', level: '' };
   const diffMs = new Date(isoStr).getTime() - Date.now();
-  if (!Number.isFinite(diffMs) || diffMs <= 0) return { text: t('countdown_ended'), urgent: true };
-  const totalMin = Math.floor(diffMs / 60000);
-  const days = Math.floor(totalMin / 1440);
-  const hours = Math.floor((totalMin % 1440) / 60);
-  const mins = totalMin % 60;
-  let chunk = '';
-  if (state.lang === 'th') {
-    if (days > 0) chunk = `${days} วัน ${hours} ชม.`;
-    else if (hours > 0) chunk = `${hours} ชม. ${mins} นาที`;
-    else chunk = `${Math.max(1, mins)} นาที`;
-  } else {
-    if (days > 0) chunk = `${days}d ${hours}h`;
-    else if (hours > 0) chunk = `${hours}h ${mins}m`;
-    else chunk = `${Math.max(1, mins)}m`;
+  if (!Number.isFinite(diffMs) || diffMs <= 0) {
+    return { html: `<span class="cd-dot"></span><span>${escapeHtml(t('countdown_ended'))}</span>`, level: 'critical' };
   }
-  return { text: t('countdown_left').replace('{time}', chunk), urgent: diffMs < 86400000 };
+  const totalSec = Math.floor(diffMs / 1000);
+  const days = Math.floor(totalSec / 86400);
+  const hours = Math.floor((totalSec % 86400) / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  const pad = n => String(n).padStart(2, '0');
+  const isTh = state.lang === 'th';
+  const uD = isTh ? 'ว' : 'd';
+  const uH = isTh ? 'ช' : 'h';
+  const uM = isTh ? 'น' : 'm';
+  const uS = isTh ? 'วิ' : 's';
+
+  const units = [];
+  if (days > 0) units.push(`<span class="cd-unit">${days}<small>${uD}</small></span>`);
+  units.push(`<span class="cd-unit">${pad(hours)}<small>${uH}</small></span>`);
+  units.push(`<span class="cd-unit">${pad(mins)}<small>${uM}</small></span>`);
+  units.push(`<span class="cd-unit">${pad(secs)}<small>${uS}</small></span>`);
+
+  let level = '';
+  if (diffMs < 10800000) level = 'critical';
+  else if (diffMs < 86400000) level = 'urgent';
+  return {
+    html: `<span class="cd-dot"></span><span class="cd-units">${units.join('<span class="cd-sep">:</span>')}</span>`,
+    level,
+  };
+}
+
+function tickAllCountdowns() {
+  document.querySelectorAll('.cd-widget[data-cd-end]').forEach(el => {
+    const iso = el.getAttribute('data-cd-end');
+    const res = renderCountdownInner(iso);
+    el.classList.toggle('urgent', res.level === 'urgent');
+    el.classList.toggle('critical', res.level === 'critical');
+    el.innerHTML = res.html;
+  });
+}
+
+if (!window._cdTickerStarted) {
+  window._cdTickerStarted = true;
+  setInterval(tickAllCountdowns, 1000);
 }
 
 function copyGameLink(ev, url) {
   if (ev) ev.stopPropagation();
   if (!url) return;
+  const btn = ev && ev.currentTarget ? ev.currentTarget : null;
+  const markCopied = () => {
+    if (btn) {
+      btn.classList.add('is-copied');
+      btn.textContent = t('btn_copied_inline');
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(() => {
+        btn.classList.remove('is-copied');
+        btn.textContent = t('btn_copy_link');
+      }, 1400);
+    }
+  };
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).then(() => showToast(t('link_copied'), 'ok')).catch(() => {});
+    navigator.clipboard.writeText(url).then(markCopied).catch(() => {});
   }
 }
 
@@ -5047,27 +5548,82 @@ function dismissBanner(id) {
   if (el) el.classList.add('hidden');
 }
 
+function humanizeClaimError(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const low = s.toLowerCase();
+  if (low.includes('captcha') || low.includes('challenge')) {
+    return state.lang === 'th' ? 'ติดยืนยันตัวตน (Captcha) — คลิกการ์ดเพื่อเปิดรับเอง' : 'Captcha required — click card to claim manually';
+  }
+  if (low.includes('age') || low.includes('mature')) {
+    return state.lang === 'th' ? 'ติดยืนยันอายุ — คลิกการ์ดเพื่อเปิดรับเอง' : 'Age gate — click card to claim manually';
+  }
+  if (low.includes('region') || low.includes('unavailable')) {
+    return state.lang === 'th' ? 'ไม่รองรับในภูมิภาคนี้' : 'Unavailable in your region';
+  }
+  if (low.includes('timeout')) {
+    return state.lang === 'th' ? 'หมดเวลาการเชื่อมต่อ — ลองกดรับใหม่' : 'Timed out — try again';
+  }
+  return s.length > 72 ? s.slice(0, 69) + '...' : s;
+}
+
+function updateTrayStatusUI() {
+  const dot = document.getElementById('tray-status-dot');
+  const txt = document.getElementById('tray-status-text');
+  const btn = document.getElementById('btn-start-tray');
+  if (dot) dot.classList.toggle('on', !!state.trayRunning);
+  if (txt) txt.textContent = state.trayRunning ? t('tray_running') : t('tray_stopped');
+  if (btn) btn.classList.toggle('hidden', !!state.trayRunning);
+}
+
+async function handleStartTray() {
+  const btn = document.getElementById('btn-start-tray');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await callApi('start_tray');
+    state.trayRunning = !!(res && res.running);
+    updateTrayStatusUI();
+    if (state.trayRunning) showToast(t('tray_started_toast'), 'ok', { key: 'tray' });
+  } catch (e) {
+    showToast(String(e), 'err');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function toggleDiscordGuide() {
+  state.discordGuideOpen = !state.discordGuideOpen;
+  const box = document.getElementById('discord-guide-box');
+  if (box) box.classList.toggle('hidden', !state.discordGuideOpen);
+}
+
 function renderFreeGames(games) {
   const box = document.getElementById('free-games-container');
   if (!games || games.length === 0) {
     box.innerHTML = `<div class="empty-state" style="grid-column:1/-1;padding:18px">${escapeHtml(t('no_free_games'))}</div>`;
     return;
   }
-  box.innerHTML = games.map(g => {
-    const owned = !!g.owned;
-    const badgeCls = owned ? 'pill-success' : 'pill-accent';
-    const badgeTxt = owned ? t('badge_in_library') : t('badge_claimable');
+  box.innerHTML = games.map((g, idx) => {
+    const cs = g.claim_status || (g.owned ? 'claimed' : 'claimable');
+    let badgeCls = 'pill-accent';
+    let badgeTxt = t('badge_claimable');
+    if (cs === 'already_owned') { badgeCls = 'pill-owned'; badgeTxt = t('badge_already_owned'); }
+    else if (cs === 'claimed') { badgeCls = 'pill-success'; badgeTxt = t('badge_in_library'); }
+    else if (cs === 'failed') { badgeCls = 'pill-danger'; badgeTxt = t('badge_failed'); }
+
     const rawUrl = g.url || 'https://store.epicgames.com/free-games';
     const url = escapeHtml(rawUrl);
-    const cd = formatCountdown(g.end);
-    const cdHtml = cd.text
-      ? `<span class="countdown-pill${cd.urgent ? ' urgent' : ''}">${escapeHtml(cd.text)}</span>`
+    const cd = renderCountdownInner(g.end);
+    const cdHtml = cd.html
+      ? `<span class="cd-widget${cd.level ? ' ' + cd.level : ''}" data-cd-end="${escapeHtml(g.end || '')}">${cd.html}</span>`
       : '<span></span>';
+    const errText = cs === 'failed' ? humanizeClaimError(g.claim_error) : '';
+    const errHtml = errText ? `<div class="game-err-note">${escapeHtml(errText)}</div>` : '';
     const imgHtml = g.image
       ? `<img class="game-cover" src="${escapeHtml(g.image)}" alt="${escapeHtml(g.title)}" onerror="this.outerHTML='<div class=game-cover-fallback>EPIC</div>'" />`
       : `<div class="game-cover-fallback">EPIC</div>`;
     return `
-      <div class="game-card" onclick="openExternal('${url}')">
+      <div class="game-card game-card-anim" style="--i:${idx}" onclick="openExternal('${url}')">
         <div class="game-cover-wrap">
           ${imgHtml}
           <span class="pill ${badgeCls} game-status-tag">${escapeHtml(badgeTxt)}</span>
@@ -5079,6 +5635,7 @@ function renderFreeGames(games) {
             <span class="price-free">${escapeHtml(t('free_pill'))}</span>
           </div>
           <div class="game-end">${escapeHtml(t('ends_prefix') + (g.end_formatted || '-'))}</div>
+          ${errHtml}
           <div class="game-meta-row">
             ${cdHtml}
             <button type="button" class="copy-link-btn" onclick="copyGameLink(event, '${url}')">${escapeHtml(t('btn_copy_link'))}</button>
@@ -5098,13 +5655,13 @@ function renderUpcomingGames(games) {
     return;
   }
   card.classList.remove('hidden');
-  box.innerHTML = games.map(g => {
+  box.innerHTML = games.map((g, idx) => {
     const url = escapeHtml(g.url || 'https://store.epicgames.com/free-games');
     const imgHtml = g.image
       ? `<img class="game-cover" src="${escapeHtml(g.image)}" alt="${escapeHtml(g.title)}" onerror="this.outerHTML='<div class=game-cover-fallback>EPIC</div>'" />`
       : `<div class="game-cover-fallback">EPIC</div>`;
     return `
-      <div class="game-card" onclick="openExternal('${url}')">
+      <div class="game-card game-card-anim" style="--i:${idx}" onclick="openExternal('${url}')">
         <div class="game-cover-wrap">
           ${imgHtml}
           <span class="pill pill-neutral game-status-tag">${escapeHtml(t('badge_coming_soon'))}</span>
@@ -5130,10 +5687,19 @@ async function loadFreeGames(forceToast = false) {
     if (res && res.ok) {
       state.freeGamesCache = res.games || [];
       state.upcomingGamesCache = res.upcoming || [];
+      const offPill = document.getElementById('offline-games-pill');
+      if (offPill) {
+        if (res.offline) {
+          offPill.textContent = t('offline_pill');
+          offPill.classList.remove('hidden');
+        } else {
+          offPill.classList.add('hidden');
+        }
+      }
       renderFreeGames(state.freeGamesCache);
       renderUpcomingGames(state.upcomingGamesCache);
       renderDiscordPreview();
-      if (forceToast) showToast(t('card_free_games') + ' ✓', 'ok');
+      if (forceToast) showToast(res.offline ? t('offline_pill') : (t('card_free_games') + ' ✓'), res.offline ? 'warn' : 'ok');
     } else {
       box.innerHTML = `<div class="empty-state" style="grid-column:1/-1;padding:18px">${escapeHtml(t('free_games_err'))}</div>`;
     }
@@ -5176,7 +5742,9 @@ function renderHistoryTable() {
   tbody.innerHTML = rows.map(r => {
     let cls = 'pill-warning', label = t('badge_pending');
     if (r.status === 'claimed') { cls = 'pill-success'; label = t('badge_claimed'); }
+    else if (r.status === 'already_owned') { cls = 'pill-owned'; label = t('badge_already_owned'); }
     else if (r.status === 'failed') { cls = 'pill-danger'; label = t('badge_failed'); }
+    else if (r.status === 'missed') { cls = 'pill-neutral'; label = t('badge_missed'); }
 
     const imgUrl = safeHttpUrl(r.image);
     const thumbHtml = imgUrl
@@ -5191,10 +5759,13 @@ function renderHistoryTable() {
     const priceHtml = r.formatted_price
       ? `<div class="hist-price-row"><span class="price-old">${escapeHtml(r.formatted_price)}</span><span class="hist-free-pill">${escapeHtml(t('free_pill'))}</span></div>`
       : '';
+    const errNote = r.status === 'failed' && r.error
+      ? `<div class="hist-err-note">${escapeHtml(humanizeClaimError(r.error))}</div>`
+      : '';
 
     return `<tr>
       <td><span class="pill ${cls}">${escapeHtml(label)}</span></td>
-      <td><div class="hist-game-cell">${thumbHtml}<div class="hist-game-meta">${titleHtml}${priceHtml}</div></div></td>
+      <td><div class="hist-game-cell">${thumbHtml}<div class="hist-game-meta">${titleHtml}${priceHtml}${errNote}</div></div></td>
       <td style="color:var(--muted)">${escapeHtml(r.date || '-')}</td>
     </tr>`;
   }).join('');
@@ -5580,6 +6151,7 @@ function collectSettingsPayload() {
   return {
     language: state.lang,
     theme: state.theme,
+    font_style: state.fontStyle,
     mode: state.mode,
     browser_path: (document.getElementById('sel-browser') || {}).value || '',
     hide_window: !!(document.getElementById('chk-hide-window') || {}).checked,
@@ -5922,6 +6494,7 @@ async function initApp() {
     state.totalSaved = data.total_saved || '';
     state.lastChecked = data.last_checked || '';
     state.profileDir = data.profile_dir || '';
+    state.trayRunning = !!data.tray_running;
     state.app = data.app || state.app;
 
     const cfg = data.config || {};
@@ -5963,6 +6536,7 @@ async function initApp() {
     if (frBanner) frBanner.classList.toggle('show', state.firstRun);
 
     setTheme(cfg.theme || 'dark', false);
+    setFontStyle(cfg.font_style || 'modern', false);
     setLanguage(cfg.language || 'en', false);
     appendLog(t('activity_ready'), 'info');
     setFooterStatus(t('status_ready'), 'neutral');
@@ -6001,6 +6575,21 @@ async function initApp() {
     syncFooterVisibility();
     updateSaveButtonState();
     state.initialized = true;
+    requestAnimationFrame(() => {
+      syncNavGlider(false);
+      syncAllSegGliders(false);
+    });
+    const scrollArea = document.querySelector('.content-scroll');
+    if (scrollArea && !scrollArea.dataset.sheenBound) {
+      scrollArea.dataset.sheenBound = '1';
+      scrollArea.addEventListener('pointermove', ev => {
+        const card = ev.target && ev.target.closest ? ev.target.closest('.game-card, .kpi-card') : null;
+        if (!card) return;
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', (ev.clientX - rect.left) + 'px');
+        card.style.setProperty('--my', (ev.clientY - rect.top) + 'px');
+      });
+    }
     const shouldShowOnboarding = state.firstRun && !state.onboardingDismissed;
     if (shouldShowOnboarding) {
       showOnboardingOverlay();
@@ -6030,6 +6619,8 @@ async function initApp() {
 window.addEventListener('resize', () => {
   const activeBtn = document.querySelector('#onb-browser-picker .onb-browser-opt.active');
   if (activeBtn) moveBrowserGlider(activeBtn, false);
+  syncNavGlider(false);
+  syncAllSegGliders(false);
 });
 
 window.addEventListener('pywebviewready', initApp);

@@ -1894,6 +1894,85 @@ class TestClaimerUtilities(unittest.TestCase):
             self.assertEqual(reloaded["discord_webhook_url"], orig["discord_webhook_url"])
             self.assertEqual(reloaded["schedule"]["time"], "11:30")
 
+    def test_rich_statuses_offline_cache_and_tray_bridge(self):
+        import epic_api
+        import settings_gui
+        import tray_app
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cache_path = os.path.join(tmp, "cache.json")
+            epic_claimer.save_cache(
+                {
+                    "g_owned": {
+                        "title": "Owned Game",
+                        "claimed": True,
+                        "claim_source": "already_owned",
+                        "claimed_at": "2026-12-20T10:00:00Z",
+                        "original_price": 399.0,
+                        "currency": "THB",
+                    },
+                    "g_failed": {
+                        "title": "Captcha Game",
+                        "claimed": False,
+                        "last_error": "captcha_required",
+                        "notified_at": "2026-12-20T10:00:00Z",
+                    },
+                    "g_missed": {
+                        "title": "Missed Game",
+                        "claimed": False,
+                        "end": "2020-01-01T00:00:00Z",
+                        "notified_at": "2020-01-01T00:00:00Z",
+                    },
+                },
+                cache_path,
+            )
+            with mock.patch.object(epic_claimer, "CACHE_FILE", cache_path):
+                rows, claimed_count, _ = settings_gui._load_history_rows(lang="th")
+            by_id = {r["id"]: r for r in rows}
+            self.assertEqual(claimed_count, 1)
+            self.assertEqual(by_id["g_owned"]["status"], "already_owned")
+            self.assertEqual(by_id["g_failed"]["status"], "failed")
+            self.assertEqual(by_id["g_failed"]["error"], "captcha_required")
+            self.assertEqual(by_id["g_missed"]["status"], "missed")
+            self.assertEqual(settings_gui.compute_total_saved_text(rows, lang="th"), "฿399")
+
+            # Offline cache fallback in get_free_games()
+            bridge = settings_gui.SettingsBridge()
+            fake_active = [{
+                "id": "g_failed",
+                "title": "Captcha Game",
+                "url": "https://store.epicgames.com/th/p/captcha-game",
+                "formatted_price": "฿599.00",
+                "original_price": 599.0,
+                "currency": "THB",
+                "image": "",
+                "end": "2026-12-27T16:00:00Z",
+            }]
+            with mock.patch.object(epic_claimer, "CACHE_FILE", cache_path), \
+                 mock.patch.object(epic_api, "fetch_free_games", return_value=(fake_active, [])):
+                online_res = bridge.get_free_games(lang="th", country="TH")
+            self.assertTrue(online_res["ok"])
+            self.assertFalse(online_res["offline"])
+            self.assertEqual(online_res["games"][0]["claim_status"], "failed")
+            self.assertEqual(online_res["games"][0]["claim_error"], "captcha_required")
+
+            with mock.patch.object(epic_claimer, "CACHE_FILE", cache_path), \
+                 mock.patch.object(epic_api, "fetch_free_games", side_effect=RuntimeError("offline")):
+                offline_res = bridge.get_free_games(lang="th", country="TH")
+            self.assertTrue(offline_res["ok"])
+            self.assertTrue(offline_res["offline"])
+            self.assertEqual(len(offline_res["games"]), 1)
+
+            with mock.patch.object(tray_app, "is_tray_already_running", side_effect=[False, False, True]), \
+                 mock.patch.object(epic_claimer, "_launch_tray_detached") as mock_launch, \
+                 mock.patch("settings_gui.time.sleep"):
+                st = bridge.get_tray_status()
+                self.assertFalse(st["running"])
+                started = bridge.start_tray()
+            self.assertTrue(started["ok"])
+            self.assertTrue(started["running"])
+            mock_launch.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -195,6 +195,7 @@ DEFAULT_SCHEDULE = {
 DEFAULT_CONFIG = {
     "language": "en",
     "theme": "dark",
+    "font_style": "modern",
     "country": "TH",
     "mode": "notify_only",
     "discord_webhook_url": "",
@@ -1600,6 +1601,7 @@ async def run_claim_cycle(cfg, logger, notify_only=False, summary_out=None, noti
 
                     if status in ("claimed", "already_owned"):
                         entry["claimed"] = True
+                        entry["claim_source"] = status
                         entry["claimed_at"] = datetime.now(timezone.utc).isoformat()
                         entry.pop("last_error", None)
                         save_cache(cache, CACHE_FILE)
