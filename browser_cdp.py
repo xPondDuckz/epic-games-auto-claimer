@@ -614,6 +614,132 @@ async def _try_click_order_in_oopif(port):
     return None
 
 
+JS_DISMISS_POST_CLAIM_MODAL = r"""
+(() => {
+  let dismissed = false;
+  const dialogs = Array.from(document.querySelectorAll('[role="dialog"], [aria-modal="true"], [class*="modal" i]'));
+  for (const dlg of dialogs) {
+    const style = window.getComputedStyle(dlg);
+    if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') continue;
+    const rect = dlg.getBoundingClientRect();
+    if (rect.width < 120 || rect.height < 80) continue;
+
+    // 1. Prefer explicit Close / X button inside the modal
+    const closeBtn = dlg.querySelector(
+      'button[aria-label*="close" i], button[aria-label*="dismiss" i], button[aria-label*="ปิด"], button[data-testid*="close" i]'
+    );
+    if (closeBtn) {
+      closeBtn.click();
+      dismissed = true;
+      continue;
+    }
+
+    // 2. Fallback: small icon-only button near top-right corner of the dialog (Epic Launcher modal X)
+    const buttons = Array.from(dlg.querySelectorAll('button'));
+    for (const b of buttons) {
+      const br = b.getBoundingClientRect();
+      const txt = (b.innerText || '').trim();
+      const nearTopRight = br.width > 0 && br.width <= 56 && br.height <= 56 && (br.right >= rect.right - 80) && (br.top <= rect.top + 80);
+      if (nearTopRight && (txt === '' || txt === '×' || txt === '✕' || txt.toLowerCase() === 'x')) {
+        b.click();
+        dismissed = true;
+        break;
+      }
+    }
+  }
+  try {
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+  } catch (e) {}
+  return dismissed;
+})()
+"""
+
+
+def _build_proof_overlay_js(stamp_text):
+    safe_stamp = json.dumps(str(stamp_text or "CLAIMED"))
+    return f"""
+(() => {{
+  const ownedRe = /\\b(in library|owned)\\b|ในไลบรารี|เป็นเจ้าของแล้ว/i;
+  const ctas = Array.from(document.querySelectorAll('button, a[role="button"], [data-testid*="purchase" i]'));
+  let target = null;
+  for (const el of ctas) {{
+    const txt = (el.innerText || el.textContent || '').trim();
+    if (!txt || txt.length > 40 || !ownedRe.test(txt)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width >= 60 && r.height >= 24) {{
+      target = el;
+      break;
+    }}
+  }}
+  if (target) {{
+    target.dataset.epicOrigOutline = target.style.outline || '';
+    target.dataset.epicOrigShadow = target.style.boxShadow || '';
+    target.dataset.epicOrigRadius = target.style.borderRadius || '';
+    target.style.outline = '3px solid #22C55E';
+    target.style.boxShadow = '0 0 0 6px rgba(34, 197, 94, 0.28), 0 0 26px rgba(34, 197, 94, 0.55)';
+    target.style.borderRadius = '10px';
+    target.dataset.epicProofTarget = '1';
+  }}
+  const old = document.getElementById('__epic_claim_proof_badge__');
+  if (old) old.remove();
+  const badge = document.createElement('div');
+  badge.id = '__epic_claim_proof_badge__';
+  badge.textContent = {safe_stamp};
+  Object.assign(badge.style, {{
+    position: 'fixed',
+    left: '20px',
+    bottom: '20px',
+    zIndex: '2147483647',
+    padding: '9px 15px',
+    borderRadius: '12px',
+    background: 'rgba(10, 16, 28, 0.88)',
+    border: '1.5px solid rgba(34, 197, 94, 0.72)',
+    color: '#DCFCE7',
+    fontFamily: '"Segoe UI", system-ui, sans-serif',
+    fontSize: '13px',
+    fontWeight: '700',
+    letterSpacing: '0.01em',
+    boxShadow: '0 8px 28px rgba(0, 0, 0, 0.48)',
+    backdropFilter: 'blur(10px)',
+    pointerEvents: 'none',
+  }});
+  document.body.appendChild(badge);
+  return Boolean(target);
+}})()
+"""
+
+
+JS_REMOVE_PROOF_OVERLAY = r"""
+(() => {
+  const badge = document.getElementById('__epic_claim_proof_badge__');
+  if (badge) badge.remove();
+  document.querySelectorAll('[data-epic-proof-target="1"]').forEach(el => {
+    el.style.outline = el.dataset.epicOrigOutline || '';
+    el.style.boxShadow = el.dataset.epicOrigShadow || '';
+    el.style.borderRadius = el.dataset.epicOrigRadius || '';
+    delete el.dataset.epicProofTarget;
+    delete el.dataset.epicOrigOutline;
+    delete el.dataset.epicOrigShadow;
+    delete el.dataset.epicOrigRadius;
+  });
+  return true;
+})()
+"""
+
+
+async def _dismiss_post_claim_modals(cdp):
+    """Close Epic's post-claim Launcher download popup so the 'In Library' state is clearly visible."""
+    for _ in range(2):
+        try:
+            dismissed = await cdp.evaluate(JS_DISMISS_POST_CLAIM_MODAL)
+            if not dismissed:
+                break
+            await asyncio.sleep(0.45)
+        except Exception:
+            break
+
+
 async def _capture_screenshot(cdp, screenshot_dir, prefix, slug):
     if not screenshot_dir:
         return None
@@ -728,5 +854,21 @@ async def claim_single_game(cdp, port, game, screenshot_dir, logger):
             ss = await _capture_screenshot(cdp, screenshot_dir, "unconfirmed", slug)
             return {"status": "failed", "screenshot": ss, "detail": "Order clicked but library confirmation not seen"}
 
-    ss = await _capture_screenshot(cdp, screenshot_dir, "claimed", slug)
+    if screenshot_dir:
+        await _dismiss_post_claim_modals(cdp)
+        stamp = time.strftime("✓ CLAIMED · %Y-%m-%d %H:%M · Epic Auto-Claimer")
+        try:
+            await cdp.evaluate(_build_proof_overlay_js(stamp))
+            await asyncio.sleep(0.15)
+        except Exception:
+            pass
+        try:
+            ss = await _capture_screenshot(cdp, screenshot_dir, "claimed", slug)
+        finally:
+            try:
+                await cdp.evaluate(JS_REMOVE_PROOF_OVERLAY)
+            except Exception:
+                pass
+    else:
+        ss = None
     return {"status": "claimed", "screenshot": ss, "detail": "ok"}

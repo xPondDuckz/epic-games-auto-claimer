@@ -205,6 +205,7 @@ DEFAULT_CONFIG = {
     "notify_on_error": True,
     "auto_check_updates": True,
     "capture_screenshots": True,
+    "save_screenshots_locally": True,
     "auto_open_store_on_new": False,
     "hide_window": True,
     "max_screenshots": 30,
@@ -1523,6 +1524,7 @@ async def run_claim_cycle(cfg, logger, notify_only=False, summary_out=None, noti
 
     logger.info("Claiming %d game(s): %s", len(to_claim), [g["title"] for g in to_claim])
     proc = None
+    temp_ss_dir = None
     try:
         port = get_free_port()
         proc = launch_browser(
@@ -1584,7 +1586,18 @@ async def run_claim_cycle(cfg, logger, notify_only=False, summary_out=None, noti
                 set_auth_verified(True)
                 meta["auth_verified"] = True
 
-                ss_dir = SCREENSHOT_DIR if cfg.get("capture_screenshots", True) else None
+                capture_ss = bool(cfg.get("capture_screenshots", True))
+                keep_ss_local = bool(cfg.get("save_screenshots_locally", True))
+                temp_ss_dir = None
+                if capture_ss and keep_ss_local:
+                    ss_dir = SCREENSHOT_DIR
+                elif capture_ss and webhook_url:
+                    import tempfile
+
+                    temp_ss_dir = tempfile.mkdtemp(prefix="epic_ss_")
+                    ss_dir = temp_ss_dir
+                else:
+                    ss_dir = None
                 for game in to_claim:
                     result = await claim_single_game(cdp, port, game, ss_dir, logger)
                     status = result["status"]
@@ -1603,6 +1616,8 @@ async def run_claim_cycle(cfg, logger, notify_only=False, summary_out=None, noti
                         entry["claimed"] = True
                         entry["claim_source"] = status
                         entry["claimed_at"] = datetime.now(timezone.utc).isoformat()
+                        if status == "claimed" and keep_ss_local and result.get("screenshot"):
+                            entry["screenshot"] = os.path.basename(result["screenshot"])
                         entry.pop("last_error", None)
                         save_cache(cache, CACHE_FILE)
                         if status == "claimed":
@@ -1685,7 +1700,9 @@ async def run_claim_cycle(cfg, logger, notify_only=False, summary_out=None, noti
                     pass
         cleanup_profile_browser(PROFILE_DIR)
         try:
-            if cfg.get("capture_screenshots", True):
+            if temp_ss_dir and os.path.isdir(temp_ss_dir):
+                shutil.rmtree(temp_ss_dir, ignore_errors=True)
+            if cfg.get("capture_screenshots", True) and cfg.get("save_screenshots_locally", True):
                 prune_screenshots(SCREENSHOT_DIR, max_keep=int(cfg.get("max_screenshots", 30)))
         finally:
             release_browser_lock(lock_token)
@@ -1993,6 +2010,7 @@ def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Epic Games Store Free Games Auto-Claimer")
     parser.add_argument("--setup", action="store_true", help="Run interactive setup wizard (login + notifications + schedule)")
     parser.add_argument("--settings", action="store_true", help="Open Dark-Mode Settings GUI")
+    parser.add_argument("--tab", choices=["dashboard", "history", "settings", "about"], default=None, help="Initial GUI tab to open")
     parser.add_argument("--tray", action="store_true", help="Run in Windows System Tray (background icon + scheduler)")
     parser.add_argument("--menu", action="store_true", help="Open interactive console Main Menu")
     parser.add_argument("--pause", action="store_true", help="Wait for Enter before closing after command finishes")
@@ -2057,7 +2075,7 @@ def main(argv=None):
         tray_app.hide_console_window()
         import settings_gui
 
-        settings_gui.open_settings_gui(first_run=not os.path.exists(CONFIG_FILE))
+        settings_gui.open_settings_gui(first_run=not os.path.exists(CONFIG_FILE), initial_tab=args.tab)
         return 0
 
     cfg = load_config(CONFIG_FILE)

@@ -67,5 +67,6 @@ var
   ResultCode: Integer;
 begin
   Exec('taskkill.exe', '/F /IM EpicAutoClaim-GUI.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Sleep(600);
   Result := '';
 end;

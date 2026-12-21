@@ -3221,6 +3221,119 @@
     border-color: var(--danger-border);
     color: var(--danger-text);
   }
+  .cd-widget.upcoming {
+    background: rgba(99, 102, 241, 0.14);
+    border-color: rgba(99, 102, 241, 0.34);
+    color: #A5B4FC;
+  }
+  [data-theme="light"] .cd-widget.upcoming {
+    background: rgba(79, 70, 229, 0.1);
+    border-color: rgba(79, 70, 229, 0.28);
+    color: #4338CA;
+  }
+  .cd-widget.ready {
+    background: var(--success-soft);
+    border-color: var(--success-border);
+    color: var(--success-text);
+  }
+
+  /* Smooth Tab Page Transition & Cover Hover Zoom */
+  @keyframes pageFadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .page.active {
+    animation: pageFadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .game-cover-wrap { overflow: hidden; }
+  .game-cover { transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+  .game-card:hover .game-cover { transform: scale(1.045); }
+
+  /* Setup Health Strip (Dashboard) */
+  .health-strip {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: -4px 0 14px;
+    padding: 9px 13px;
+    border-radius: 14px;
+    background: var(--surface-glass, var(--surface-card));
+    border: 1px solid var(--border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    font-size: 12px;
+  }
+  .health-strip.all-ok {
+    padding: 7px 13px;
+    background: var(--success-soft);
+    border-color: var(--success-border);
+    color: var(--success-text);
+    justify-content: space-between;
+  }
+  .health-ok-msg {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+  }
+  .health-kbd-hint {
+    font-size: 11px;
+    opacity: 0.72;
+    font-family: var(--font-mono);
+  }
+  .health-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-dim);
+    cursor: default;
+    transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+  }
+  .health-chip.ok {
+    background: var(--success-soft);
+    border-color: var(--success-border);
+    color: var(--success-text);
+  }
+  .health-chip.warn {
+    background: var(--warning-soft);
+    border-color: color-mix(in srgb, var(--warning) 42%, transparent);
+    color: var(--warning-text);
+    cursor: pointer;
+  }
+  .health-chip.warn:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+  }
+  .health-chip-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .hist-proof-btn {
+    margin-top: 5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    border: 1px solid var(--accent-border);
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    cursor: pointer;
+    transition: transform 0.14s ease, filter 0.14s ease;
+  }
+  .hist-proof-btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+  .form-row.is-sub-disabled { opacity: 0.45; pointer-events: none; }
   .cd-dot {
     width: 6px;
     height: 6px;
@@ -3278,7 +3391,7 @@
   .brand-badge { font-size: 10.5px; letter-spacing: 0.01em; }
 
   @media (prefers-reduced-motion: reduce) {
-    .nav-glider, .seg-glider, .game-card-anim, .btn-spin-icon svg {
+    .nav-glider, .seg-glider, .game-card-anim, .btn-spin-icon svg, .page.active, .game-cover {
       animation: none !important;
       transition: none !important;
     }
@@ -3450,6 +3563,9 @@
             </button>
           </div>
         </div>
+
+        <!-- Setup Health Strip -->
+        <div class="health-strip hidden" id="setup-health-strip" role="status" aria-live="polite"></div>
 
         <!-- Compact Clickable 3-KPI Strip -->
         <div class="kpi-grid" id="kpi-grid">
@@ -3639,11 +3755,21 @@
           <div id="auto-claim-only-settings">
             <div class="form-row">
               <div class="form-label-group">
-                <div class="form-label" data-i18n="lbl_capture_ss">Save &amp; attach proof screenshots</div>
-                <div class="form-hint" data-i18n="hint_capture_ss">Captures only the Epic Store tab after claiming and attaches it to Discord Webhook alerts.</div>
+                <div class="form-label" data-i18n="lbl_capture_ss">Capture proof screenshots</div>
+                <div class="form-hint" data-i18n="hint_capture_ss">Dismisses popups, highlights "In Library" with timestamp, and attaches to Discord alerts.</div>
               </div>
               <label class="switch">
-                <input type="checkbox" id="chk-capture-ss" checked onchange="renderDiscordPreview()" />
+                <input type="checkbox" id="chk-capture-ss" checked onchange="syncScreenshotSubToggle(); renderDiscordPreview()" />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="form-row" id="row-save-ss-local">
+              <div class="form-label-group">
+                <div class="form-label" data-i18n="lbl_save_ss_local">Keep screenshots on this PC</div>
+                <div class="form-hint" data-i18n="hint_save_ss_local">Saves proof images in AppData (auto-keeps latest 30) so you can view them in History. Turn off to delete right after sending to Discord.</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="chk-save-ss-local" checked />
                 <span class="slider"></span>
               </label>
             </div>
@@ -3920,7 +4046,7 @@
             <div>
               <div style="font-size:19px;font-weight:700;color:var(--heading)">Epic Games Auto-Claimer</div>
               <div class="pill-list" style="margin-top:6px">
-                <span class="pill pill-accent" id="about-ver-pill">v1.4.0</span>
+                <span class="pill pill-accent" id="about-ver-pill">v1.5.0</span>
                 <span class="pill pill-success" id="about-lic-pill">MIT License</span>
                 <span class="pill pill-neutral" data-i18n="pill_local">100% Local</span>
               </div>
@@ -4252,6 +4378,17 @@ const I18N = {
     btn_start_tray: "Start",
     tray_started_toast: "Background System Tray started!",
     offline_pill: "Offline · showing last saved",
+    countdown_live: "Available now!",
+    health_all_ok: "All systems ready · Running automatically",
+    health_kbd_hint: "1–4 Tabs · Ctrl+R Refresh · Ctrl+T Theme",
+    health_account_ok: "Account Ready",
+    health_account_warn: "Sign in needed",
+    health_sched_ok: "Auto-Start On",
+    health_sched_warn: "Schedule Off",
+    health_tray_ok: "Tray Running",
+    health_tray_warn: "Start Tray",
+    health_notify_ok: "Alerts On",
+    health_notify_warn: "Enable Alerts",
     btn_discord_guide: "? How to get URL",
     dc_s1: "Create a text channel in your Discord server (e.g. #free-games).",
     dc_s2: "Right-click that channel → click Edit Channel.",
@@ -4278,8 +4415,11 @@ const I18N = {
     browser_auto: "Auto-detect installed Chromium browser",
     lbl_hide_window: "Hide browser window off-screen",
     hint_hide_window: "Runs the claiming browser quietly without stealing focus.",
-    lbl_capture_ss: "Save & attach proof screenshots",
-    hint_capture_ss: "Captures only the Epic Store tab after claiming and attaches it to Discord Webhook alerts.",
+    lbl_capture_ss: "Capture proof screenshots",
+    hint_capture_ss: "Dismisses popups, highlights 'In Library' with timestamp, and attaches to Discord alerts.",
+    lbl_save_ss_local: "Keep screenshots on this PC",
+    hint_save_ss_local: "Saves proof images locally (auto-keeps latest 30) to view in History. Turn off to delete right after sending to Discord.",
+    btn_view_proof: "View Proof",
     lbl_auto_open_store: "Auto-open store page on new free game",
     hint_auto_open_store: "Automatically opens the Epic claim page in your default browser when a new freebie appears.",
     card_notify: "Notifications",
@@ -4490,6 +4630,17 @@ const I18N = {
     btn_start_tray: "เปิด",
     tray_started_toast: "เปิดการทำงานเบื้องหลังใน System Tray แล้ว!",
     offline_pill: "ออฟไลน์ · ข้อมูลล่าสุด",
+    countdown_live: "เปิดให้รับแล้ว!",
+    health_all_ok: "พร้อมทำงาน 100% · ระบบรันอัตโนมัติพร้อมใช้งาน",
+    health_kbd_hint: "1–4 สลับหน้า · Ctrl+R รีเฟรช · Ctrl+T สลับธีม",
+    health_account_ok: "บัญชี/โหมดพร้อม",
+    health_account_warn: "ต้องเข้าสู่ระบบ",
+    health_sched_ok: "เปิดพร้อม Windows",
+    health_sched_warn: "ปิดตั้งเวลาอยู่",
+    health_tray_ok: "Tray ทำงานอยู่",
+    health_tray_warn: "กดเปิด Tray",
+    health_notify_ok: "แจ้งเตือนเปิดอยู่",
+    health_notify_warn: "เปิดแจ้งเตือน",
     btn_discord_guide: "? วิธีเอาลิงก์ Webhook",
     dc_s1: "สร้างห้องแชทในเซิร์ฟเวอร์ Discord 1 ห้อง (เช่น #free-games)",
     dc_s2: "คลิกขวาที่ห้องแชทนั้น → กด แก้ไขช่อง (Edit Channel)",
@@ -4516,8 +4667,11 @@ const I18N = {
     browser_auto: "ตรวจหาเบราว์เซอร์ Chromium อัตโนมัติ",
     lbl_hide_window: "ซ่อนหน้าต่างเบราว์เซอร์นอกจอ",
     hint_hide_window: "รันเบราว์เซอร์รับเกมแบบเงียบโดยไม่รบกวนหน้าจอ",
-    lbl_capture_ss: "บันทึกและแนบภาพหลักฐานลง Discord",
-    hint_capture_ss: "แคปเฉพาะแท็บหน้าเว็บ Epic Store หลังรับเกมและแนบส่งเข้า Discord (ปิดได้หากไม่ต้องการเก็บภาพ)",
+    lbl_capture_ss: "แคปภาพหลักฐานหลังกดรับเกม",
+    hint_capture_ss: "ปิดหน้าต่างเด้งออก ไฮไลต์ปุ่ม 'ในไลบรารี' พร้อมวันเวลา แล้วแนบส่งเข้า Discord ให้อัตโนมัติ",
+    lbl_save_ss_local: "เก็บภาพหลักฐานไว้ในเครื่อง",
+    hint_save_ss_local: "บันทึกภาพลง AppData (เก็บล่าสุด 30 ภาพ) เพื่อให้กดดูจากหน้าประวัติได้ ถ้าปิดจะลบทันทีหลังส่ง Discord",
+    btn_view_proof: "ดูภาพหลักฐาน",
     lbl_auto_open_store: "เปิดหน้ากดรับเกมในเบราว์เซอร์อัตโนมัติ",
     hint_auto_open_store: "เมื่อพบเกมแจกฟรีใหม่ ให้เปิดหน้าเว็บ Epic Store บนเบราว์เซอร์หลักให้อัตโนมัติ",
     card_notify: "การแจ้งเตือน",
@@ -4648,7 +4802,7 @@ const state = {
   busy: false,
   history: [],
   browsers: [],
-  app: { version: '1.4.0', author: '', github_url: '', license: 'MIT License', is_installed: false, risky_location: false },
+  app: { version: '1.5.0', author: '', github_url: '', license: 'MIT License', is_installed: false, risky_location: false },
   trayRunning: false,
   discordGuideOpen: false,
   discordGuideStep: 0,
@@ -4914,6 +5068,16 @@ function setLanguage(lang, persist = true) {
   renderUpdateStatus();
   renderDiscordPreview();
   updateTrayStatusUI();
+  updateHealthStripUI();
+  const offPill = document.getElementById('offline-games-pill');
+  if (offPill && !offPill.classList.contains('hidden')) {
+    offPill.textContent = t('offline_pill');
+  }
+  const riskyBanner = document.getElementById('risky-loc-banner');
+  const riskyText = document.getElementById('risky-loc-text');
+  if (riskyBanner && riskyText && !riskyBanner.classList.contains('hidden')) {
+    riskyText.textContent = t('risky_loc_msg');
+  }
 
   if (persist && state.initialized) {
     callApi('save_settings', { language: state.lang, quick_lang_switch: true })
@@ -4958,6 +5122,7 @@ function getSettingsSnapshot() {
       browser_path: (document.getElementById('sel-browser') || {}).value || '',
       hide_window: !!(document.getElementById('chk-hide-window') || {}).checked,
       capture_screenshots: !!(document.getElementById('chk-capture-ss') || {}).checked,
+      save_screenshots_locally: !!(document.getElementById('chk-save-ss-local') || {}).checked,
       auto_open_store_on_new: !!(document.getElementById('chk-auto-open-store') || {}).checked,
       windows_notifications: !!(document.getElementById('chk-win-notify') || {}).checked,
       notify_new_freebies: !!(document.getElementById('chk-notify-new') || {}).checked,
@@ -5072,6 +5237,7 @@ function updateLoginUI() {
     if (dashSwitch) dashSwitch.classList.add('hidden');
   }
   updateSaveButtonState();
+  updateHealthStripUI();
 }
 
 function showOnboardingOverlay() {
@@ -5475,10 +5641,13 @@ function populateBrowsers(browsers, selectedPath) {
   updateBrowserVisuals(targetVal);
 }
 
-function renderCountdownInner(isoStr) {
+function renderCountdownInner(isoStr, mode = 'end') {
   if (!isoStr) return { html: '', level: '' };
   const diffMs = new Date(isoStr).getTime() - Date.now();
   if (!Number.isFinite(diffMs) || diffMs <= 0) {
+    if (mode === 'start') {
+      return { html: `<span class="cd-dot"></span><span>${escapeHtml(t('countdown_live'))}</span>`, level: 'ready' };
+    }
     return { html: `<span class="cd-dot"></span><span>${escapeHtml(t('countdown_ended'))}</span>`, level: 'critical' };
   }
   const totalSec = Math.floor(diffMs / 1000);
@@ -5500,8 +5669,13 @@ function renderCountdownInner(isoStr) {
   units.push(`<span class="cd-unit">${pad(secs)}<small>${uS}</small></span>`);
 
   let level = '';
-  if (diffMs < 10800000) level = 'critical';
-  else if (diffMs < 86400000) level = 'urgent';
+  if (mode === 'start') {
+    level = 'upcoming';
+  } else if (diffMs < 10800000) {
+    level = 'critical';
+  } else if (diffMs < 86400000) {
+    level = 'urgent';
+  }
   return {
     html: `<span class="cd-dot"></span><span class="cd-units">${units.join('<span class="cd-sep">:</span>')}</span>`,
     level,
@@ -5511,9 +5685,12 @@ function renderCountdownInner(isoStr) {
 function tickAllCountdowns() {
   document.querySelectorAll('.cd-widget[data-cd-end]').forEach(el => {
     const iso = el.getAttribute('data-cd-end');
-    const res = renderCountdownInner(iso);
+    const mode = el.getAttribute('data-cd-mode') || 'end';
+    const res = renderCountdownInner(iso, mode);
     el.classList.toggle('urgent', res.level === 'urgent');
     el.classList.toggle('critical', res.level === 'critical');
+    el.classList.toggle('upcoming', res.level === 'upcoming');
+    el.classList.toggle('ready', res.level === 'ready');
     el.innerHTML = res.html;
   });
 }
@@ -5574,6 +5751,57 @@ function updateTrayStatusUI() {
   if (dot) dot.classList.toggle('on', !!state.trayRunning);
   if (txt) txt.textContent = state.trayRunning ? t('tray_running') : t('tray_stopped');
   if (btn) btn.classList.toggle('hidden', !!state.trayRunning);
+  updateHealthStripUI();
+}
+
+function updateHealthStripUI() {
+  const strip = document.getElementById('setup-health-strip');
+  if (!strip) return;
+  const accountOk = state.mode === 'notify_only' || !!state.signedIn;
+  const schedChk = document.getElementById('chk-sched-enable');
+  const schedOk = schedChk ? !!schedChk.checked : !!(state.schedule && state.schedule.enabled);
+  const trayOk = !!state.trayRunning;
+  const winNotif = document.getElementById('chk-win-notify');
+  const whInp = document.getElementById('inp-webhook');
+  const notifyOk = (winNotif && winNotif.checked) || Boolean(whInp && whInp.value.trim());
+
+  strip.classList.remove('hidden');
+  if (accountOk && schedOk && trayOk && notifyOk) {
+    strip.classList.add('all-ok');
+    strip.innerHTML =
+      `<span class="health-ok-msg"><span>✓</span><span>${escapeHtml(t('health_all_ok'))}</span></span>`;
+    return;
+  }
+
+  strip.classList.remove('all-ok');
+  const items = [
+    { ok: accountOk, okKey: 'health_account_ok', warnKey: 'health_account_warn', act: 'handleSignIn()' },
+    { ok: schedOk, okKey: 'health_sched_ok', warnKey: 'health_sched_warn', act: "switchTab('settings')" },
+    { ok: trayOk, okKey: 'health_tray_ok', warnKey: 'health_tray_warn', act: 'handleStartTray()' },
+    { ok: notifyOk, okKey: 'health_notify_ok', warnKey: 'health_notify_warn', act: "switchTab('settings')" },
+  ];
+  strip.innerHTML = items.map(it => {
+    const label = escapeHtml(t(it.ok ? it.okKey : it.warnKey));
+    if (it.ok) {
+      return `<span class="health-chip ok"><span>✓</span><span>${label}</span></span>`;
+    }
+    return `<button type="button" class="health-chip warn" onclick="${it.act}"><span class="health-chip-dot"></span><span>${label}</span></button>`;
+  }).join('');
+}
+
+let _lastTrayPollTs = 0;
+async function refreshTrayStatus(force = false) {
+  if (!state.initialized) return;
+  const now = Date.now();
+  if (!force && now - _lastTrayPollTs < 3000) return;
+  _lastTrayPollTs = now;
+  try {
+    const res = await callApi('get_tray_status');
+    if (res && typeof res.running === 'boolean' && res.running !== state.trayRunning) {
+      state.trayRunning = res.running;
+      updateTrayStatusUI();
+    }
+  } catch (e) {}
 }
 
 async function handleStartTray() {
@@ -5657,6 +5885,10 @@ function renderUpcomingGames(games) {
   card.classList.remove('hidden');
   box.innerHTML = games.map((g, idx) => {
     const url = escapeHtml(g.url || 'https://store.epicgames.com/free-games');
+    const cd = renderCountdownInner(g.start, 'start');
+    const cdHtml = cd.html
+      ? `<span class="cd-widget${cd.level ? ' ' + cd.level : ''}" data-cd-end="${escapeHtml(g.start || '')}" data-cd-mode="start">${cd.html}</span>`
+      : '<span></span>';
     const imgHtml = g.image
       ? `<img class="game-cover" src="${escapeHtml(g.image)}" alt="${escapeHtml(g.title)}" onerror="this.outerHTML='<div class=game-cover-fallback>EPIC</div>'" />`
       : `<div class="game-cover-fallback">EPIC</div>`;
@@ -5673,6 +5905,10 @@ function renderUpcomingGames(games) {
             <span class="price-free">${escapeHtml(t('free_pill'))}</span>
           </div>
           <div class="game-end">${escapeHtml(t('starts_prefix') + (g.start_formatted || '-'))}</div>
+          <div class="game-meta-row">
+            ${cdHtml}
+            <button type="button" class="copy-link-btn" onclick="copyGameLink(event, '${url}')">${escapeHtml(t('btn_copy_link'))}</button>
+          </div>
         </div>
       </div>`;
   }).join('');
@@ -5726,6 +5962,23 @@ function safeHttpUrl(url) {
   return /^https?:\/\//i.test(s) ? s : '';
 }
 
+function syncScreenshotSubToggle() {
+  const cap = document.getElementById('chk-capture-ss');
+  const row = document.getElementById('row-save-ss-local');
+  const local = document.getElementById('chk-save-ss-local');
+  const on = !!(cap && cap.checked);
+  if (row) row.classList.toggle('is-sub-disabled', !on);
+  if (local) local.disabled = !on;
+}
+
+async function openScreenshot(file) {
+  if (!file) return;
+  try {
+    const res = await callApi('open_screenshot', file);
+    if (res && !res.ok && res.error) showToast(res.error, 'err');
+  } catch (e) {}
+}
+
 function renderHistoryTable() {
   const q = (document.getElementById('history-search').value || '').trim().toLowerCase();
   const tbody = document.getElementById('history-tbody');
@@ -5762,9 +6015,12 @@ function renderHistoryTable() {
     const errNote = r.status === 'failed' && r.error
       ? `<div class="hist-err-note">${escapeHtml(humanizeClaimError(r.error))}</div>`
       : '';
+    const proofBtn = r.screenshot
+      ? `<div><button type="button" class="hist-proof-btn" data-file="${escapeHtml(r.screenshot)}" onclick="openScreenshot(this.dataset.file)">📷 ${escapeHtml(t('btn_view_proof'))}</button></div>`
+      : '';
 
     return `<tr>
-      <td><span class="pill ${cls}">${escapeHtml(label)}</span></td>
+      <td><span class="pill ${cls}">${escapeHtml(label)}</span>${proofBtn}</td>
       <td><div class="hist-game-cell">${thumbHtml}<div class="hist-game-meta">${titleHtml}${priceHtml}${errNote}</div></div></td>
       <td style="color:var(--muted)">${escapeHtml(r.date || '-')}</td>
     </tr>`;
@@ -5914,10 +6170,12 @@ async function completeOnboardingStart(targetMode) {
   const payload = {
     language: state.lang,
     theme: state.theme,
+    font_style: state.fontStyle,
     mode: targetMode,
     browser_path: document.getElementById('sel-browser').value || '',
     hide_window: document.getElementById('chk-hide-window').checked,
     capture_screenshots: document.getElementById('chk-capture-ss').checked,
+    save_screenshots_locally: document.getElementById('chk-save-ss-local').checked,
     auto_open_store_on_new: document.getElementById('chk-auto-open-store').checked,
     windows_notifications: document.getElementById('chk-win-notify').checked,
     notify_new_freebies: document.getElementById('chk-notify-new').checked,
@@ -5964,6 +6222,7 @@ async function completeOnboardingStart(targetMode) {
   hideOnboardingOverlay();
   switchTab('dashboard');
   updateLoginUI();
+  setTimeout(() => refreshTrayStatus(true), 800);
   const readyMsg = t('onb_started_toast');
   setFooterStatus(t('status_ready'), 'success');
   appendLog(readyMsg, 'ok');
@@ -6156,6 +6415,7 @@ function collectSettingsPayload() {
     browser_path: (document.getElementById('sel-browser') || {}).value || '',
     hide_window: !!(document.getElementById('chk-hide-window') || {}).checked,
     capture_screenshots: !!(document.getElementById('chk-capture-ss') || {}).checked,
+    save_screenshots_locally: !!(document.getElementById('chk-save-ss-local') || {}).checked,
     auto_open_store_on_new: !!(document.getElementById('chk-auto-open-store') || {}).checked,
     windows_notifications: !!(document.getElementById('chk-win-notify') || {}).checked,
     notify_new_freebies: !!(document.getElementById('chk-notify-new') || {}).checked,
@@ -6515,6 +6775,8 @@ async function initApp() {
     populateBrowsers(state.browsers, cfg.browser_path || '');
     document.getElementById('chk-hide-window').checked = cfg.hide_window !== false;
     document.getElementById('chk-capture-ss').checked = cfg.capture_screenshots !== false;
+    document.getElementById('chk-save-ss-local').checked = cfg.save_screenshots_locally !== false;
+    syncScreenshotSubToggle();
     document.getElementById('chk-auto-open-store').checked = !!cfg.auto_open_store_on_new;
     document.getElementById('chk-win-notify').checked = cfg.windows_notifications !== false;
     document.getElementById('chk-notify-new').checked = cfg.notify_new_freebies !== false;
@@ -6552,13 +6814,13 @@ async function initApp() {
     if (settingsPage && !settingsPage.dataset.autosaveBound) {
       settingsPage.dataset.autosaveBound = '1';
       const autoSaveChangeIds = [
-        'chk-auto-open-store', 'sel-browser', 'chk-hide-window', 'chk-capture-ss',
+        'chk-auto-open-store', 'sel-browser', 'chk-hide-window', 'chk-capture-ss', 'chk-save-ss-local',
         'chk-win-notify', 'chk-notify-new', 'chk-notify-err', 'chk-auto-update',
         'chk-sched-enable', 'sel-sched-mode', 'chk-shortcuts', 'sel-discord-mention',
       ];
       autoSaveChangeIds.forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.addEventListener('change', () => scheduleAutoSave());
+        if (el) el.addEventListener('change', () => { scheduleAutoSave(); updateHealthStripUI(); });
       });
       ['inp-time', 'inp-interval'].forEach(id => {
         const el = document.getElementById(id);
@@ -6621,6 +6883,42 @@ window.addEventListener('resize', () => {
   if (activeBtn) moveBrowserGlider(activeBtn, false);
   syncNavGlider(false);
   syncAllSegGliders(false);
+});
+window.addEventListener('focus', () => refreshTrayStatus(false));
+
+document.addEventListener('keydown', ev => {
+  if (!state.initialized) return;
+  const onb = document.getElementById('onboarding-overlay');
+  if (onb && !onb.classList.contains('hidden')) return;
+  const modal = document.getElementById('confirm-modal');
+  if (modal && modal.classList.contains('open')) return;
+  const tag = (ev.target && ev.target.tagName) ? ev.target.tagName.toUpperCase() : '';
+  const editing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (ev.target && ev.target.isContentEditable);
+
+  if (ev.ctrlKey && !ev.altKey) {
+    const k = ev.key.toLowerCase();
+    if (k === 'r' && !ev.shiftKey) {
+      ev.preventDefault();
+      loadFreeGames(true);
+      return;
+    }
+    if (k === 't' && !ev.shiftKey) {
+      ev.preventDefault();
+      setTheme(state.theme === 'dark' ? 'light' : 'dark', true);
+      return;
+    }
+    if (k === 'c' && ev.shiftKey && !editing) {
+      ev.preventDefault();
+      handleCheckNow();
+      return;
+    }
+  }
+  if (!editing && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+    const tabMap = { '1': 'dashboard', '2': 'history', '3': 'settings', '4': 'about' };
+    if (tabMap[ev.key]) {
+      switchTab(tabMap[ev.key]);
+    }
+  }
 });
 
 window.addEventListener('pywebviewready', initApp);

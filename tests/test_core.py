@@ -1948,13 +1948,23 @@ class TestClaimerUtilities(unittest.TestCase):
                 "image": "",
                 "end": "2026-12-27T16:00:00Z",
             }]
+            fake_upcoming = [{
+                "id": "up-1",
+                "title": "Next Week Mystery",
+                "url": "https://store.epicgames.com/p/next-week",
+                "formatted_price": "$19.99",
+                "image": "",
+                "start": "2026-12-28T16:00:00Z",
+                "end": "2027-01-04T16:00:00Z",
+            }]
             with mock.patch.object(epic_claimer, "CACHE_FILE", cache_path), \
-                 mock.patch.object(epic_api, "fetch_free_games", return_value=(fake_active, [])):
+                 mock.patch.object(epic_api, "fetch_free_games", return_value=(fake_active, fake_upcoming)):
                 online_res = bridge.get_free_games(lang="th", country="TH")
             self.assertTrue(online_res["ok"])
             self.assertFalse(online_res["offline"])
             self.assertEqual(online_res["games"][0]["claim_status"], "failed")
             self.assertEqual(online_res["games"][0]["claim_error"], "captcha_required")
+            self.assertEqual(online_res["upcoming"][0]["start"], "2026-12-28T16:00:00Z")
 
             with mock.patch.object(epic_claimer, "CACHE_FILE", cache_path), \
                  mock.patch.object(epic_api, "fetch_free_games", side_effect=RuntimeError("offline")):
@@ -1963,15 +1973,45 @@ class TestClaimerUtilities(unittest.TestCase):
             self.assertTrue(offline_res["offline"])
             self.assertEqual(len(offline_res["games"]), 1)
 
-            with mock.patch.object(tray_app, "is_tray_already_running", side_effect=[False, False, True]), \
+            with mock.patch.object(tray_app, "is_tray_already_running", side_effect=[False, False, False, False, True, True]), \
                  mock.patch.object(epic_claimer, "_launch_tray_detached") as mock_launch, \
-                 mock.patch("settings_gui.time.sleep"):
+                 mock.patch("settings_gui.time.sleep") as mock_sleep:
                 st = bridge.get_tray_status()
                 self.assertFalse(st["running"])
                 started = bridge.start_tray()
             self.assertTrue(started["ok"])
             self.assertTrue(started["running"])
             mock_launch.assert_called_once()
+            self.assertEqual(mock_sleep.call_count, 3)
+
+            iss_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "installer", "EpicAutoClaim.iss")
+            with open(iss_path, "r", encoding="utf-8") as fh:
+                iss_src = fh.read()
+            self.assertIn("Sleep(600);", iss_src)
+
+    def test_proof_screenshot_overlay_and_open_safety(self):
+        import browser_cdp
+        import settings_gui
+
+        js = browser_cdp._build_proof_overlay_js("✓ CLAIMED · 2026-12-21")
+        self.assertIn("ในไลบรารี", js)
+        self.assertIn("__epic_claim_proof_badge__", js)
+        self.assertIn("Escape", browser_cdp.JS_DISMISS_POST_CLAIM_MODAL)
+
+        bridge = settings_gui.SettingsBridge()
+        # Reject path traversal and non-image extensions
+        self.assertFalse(bridge.open_screenshot("../config.json")["ok"])
+        self.assertFalse(bridge.open_screenshot("nonexistent_proof.png")["ok"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ss_path = os.path.join(tmp, "claimed_demo_123.png")
+            with open(ss_path, "wb") as fh:
+                fh.write(b"\x89PNG\r\n\x1a\n")
+            with mock.patch.object(epic_claimer, "SCREENSHOT_DIR", tmp), \
+                 mock.patch.object(os, "startfile", create=True) as mock_open:
+                res = bridge.open_screenshot("claimed_demo_123.png")
+            self.assertTrue(res["ok"])
+            mock_open.assert_called_once_with(os.path.abspath(ss_path))
 
 
 if __name__ == "__main__":

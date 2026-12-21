@@ -12,7 +12,7 @@ import webbrowser
 # =============================================================================
 # App Metadata — Edit your name & GitHub URL below before publishing/building!
 # =============================================================================
-APP_VERSION = "1.4.0"
+APP_VERSION = "1.5.0"
 APP_AUTHOR = "xPondDuckz"
 APP_GITHUB_URL = "https://github.com/xPondDuckz/epic-games-auto-claimer"
 APP_LICENSE = "MIT License"
@@ -289,6 +289,8 @@ def _load_history_rows(lang="en"):
             end_dt = parse_iso_utc(entry.get("end"))
             status = "missed" if (end_dt is not None and end_dt < now_utc) else "pending"
         ts_iso = entry.get("claimed_at") or entry.get("notified_at")
+        raw_ss = os.path.basename(str(entry.get("screenshot") or "").strip())
+        ss_file = raw_ss if (raw_ss and os.path.isfile(os.path.join(epic_claimer.SCREENSHOT_DIR, raw_ss))) else ""
         rows.append({
             "id": gid,
             "title": entry.get("title") or gid,
@@ -300,6 +302,7 @@ def _load_history_rows(lang="en"):
             "formatted_price": entry.get("formatted_price") or "",
             "original_price": float(entry.get("original_price") or 0.0),
             "currency": str(entry.get("currency") or "").upper(),
+            "screenshot": ss_file,
         })
 
     return rows, claimed_count, last_checked
@@ -459,6 +462,7 @@ class SettingsBridge:
                 "browser_path": cfg.get("browser_path", ""),
                 "hide_window": bool(cfg.get("hide_window", True)),
                 "capture_screenshots": bool(cfg.get("capture_screenshots", True)),
+                "save_screenshots_locally": bool(cfg.get("save_screenshots_locally", True)),
                 "auto_open_store_on_new": bool(cfg.get("auto_open_store_on_new", False)),
                 "windows_notifications": bool(cfg.get("windows_notifications", True)),
                 "notify_new_freebies": bool(cfg.get("notify_new_freebies", True)),
@@ -541,6 +545,7 @@ class SettingsBridge:
                     "url": g.get("url") or "https://store.epicgames.com/free-games",
                     "formatted_price": g.get("formatted_price") or "",
                     "image": g.get("image") or "",
+                    "start": g.get("start") or "",
                     "start_formatted": epic_api.format_local_date(g.get("start"), lang=lang),
                     "end_formatted": epic_api.format_local_date(g.get("end"), lang=lang),
                 })
@@ -582,7 +587,10 @@ class SettingsBridge:
         try:
             if not tray_app.is_tray_already_running():
                 epic_claimer._launch_tray_detached()
-                time.sleep(0.5)
+                for _ in range(13):
+                    time.sleep(0.2)
+                    if tray_app.is_tray_already_running():
+                        break
             return {"ok": True, "running": tray_app.is_tray_already_running()}
         except Exception as exc:
             return {"ok": False, "running": tray_app.is_tray_already_running(), "error": str(exc)}
@@ -686,6 +694,7 @@ class SettingsBridge:
         cfg["browser_path"] = str(data.get("browser_path") or "").strip()
         cfg["hide_window"] = bool(data.get("hide_window", True))
         cfg["capture_screenshots"] = bool(data.get("capture_screenshots", True))
+        cfg["save_screenshots_locally"] = bool(data.get("save_screenshots_locally", True))
         cfg["auto_open_store_on_new"] = bool(data.get("auto_open_store_on_new", False))
         cfg["windows_notifications"] = bool(data.get("windows_notifications", True))
         cfg["notify_new_freebies"] = bool(data.get("notify_new_freebies", True))
@@ -921,6 +930,20 @@ class SettingsBridge:
         os.makedirs(epic_claimer.SCREENSHOT_DIR, exist_ok=True)
         if hasattr(os, "startfile"):
             os.startfile(epic_claimer.SCREENSHOT_DIR)
+        return {"ok": True}
+
+    def open_screenshot(self, filename=""):
+        import epic_claimer
+
+        safe_name = os.path.basename(str(filename or "").strip())
+        if not safe_name or not safe_name.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
+            return {"ok": False, "error": "Invalid screenshot filename"}
+        ss_dir = os.path.abspath(epic_claimer.SCREENSHOT_DIR)
+        full_path = os.path.abspath(os.path.join(ss_dir, safe_name))
+        if not full_path.startswith(ss_dir + os.sep) or not os.path.isfile(full_path):
+            return {"ok": False, "error": "Screenshot file not found"}
+        if hasattr(os, "startfile"):
+            os.startfile(full_path)
         return {"ok": True}
 
     def open_win_notifications(self):

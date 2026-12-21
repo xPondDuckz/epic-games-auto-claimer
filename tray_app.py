@@ -64,6 +64,7 @@ ID_LOGOUT = 1006
 ID_RESET = 1007
 ID_EXIT = 1008
 ID_OPEN_STORE = 1009
+ID_OPEN_DASHBOARD = 1010
 
 LRESULT = ctypes.c_ssize_t
 HCURSOR = wintypes.HANDLE
@@ -124,13 +125,14 @@ class NOTIFYICONDATAW(ctypes.Structure):
 TRAY_STRINGS = {
     "en": {
         "tooltip": "Epic Games Auto-Claimer",
+        "menu_open_dashboard": "Open Dashboard",
         "menu_check_claim": "Check & Claim Now",
         "menu_check_notify": "Check Free Games Now",
-        "menu_open_store": "Open Free Games Store",
+        "menu_open_store": "Open Epic Free Games",
         "menu_history": "View Claimed History",
         "menu_screenshots": "Open Screenshots Folder",
         "menu_test_notify": "Test Notification",
-        "menu_setup": "Settings...",
+        "menu_setup": "Settings",
         "menu_logout": "Switch Account / Logout",
         "menu_reset": "Reset All & Uninstall",
         "menu_exit": "Exit",
@@ -186,13 +188,14 @@ TRAY_STRINGS = {
     },
     "th": {
         "tooltip": "Epic Games Auto-Claimer (รับเกมฟรีอัตโนมัติ)",
+        "menu_open_dashboard": "เปิดแดชบอร์ด",
         "menu_check_claim": "ตรวจสอบและกดรับเกมตอนนี้",
         "menu_check_notify": "ตรวจสอบเกมฟรีตอนนี้",
-        "menu_open_store": "เปิดหน้าเกมฟรี Epic ในเบราว์เซอร์",
+        "menu_open_store": "เปิดหน้าเกมฟรี Epic",
         "menu_history": "ดูประวัติการรับเกมฟรี",
         "menu_screenshots": "เปิดโฟลเดอร์ภาพหน้าจอ (Screenshots)",
         "menu_test_notify": "ทดสอบการแจ้งเตือน",
-        "menu_setup": "ตั้งค่า... (Settings)",
+        "menu_setup": "ตั้งค่า",
         "menu_logout": "เปลี่ยนบัญชี / ออกจากระบบ",
         "menu_reset": "รีเซ็ตทั้งหมดและถอนการติดตั้ง",
         "menu_exit": "ออกจากโปรแกรม",
@@ -328,6 +331,9 @@ def _setup_win32_prototypes():
 
     _user32.AppendMenuW.argtypes = [HMENU, wintypes.UINT, ctypes.c_size_t, wintypes.LPCWSTR]
     _user32.AppendMenuW.restype = wintypes.BOOL
+
+    _user32.SetMenuDefaultItem.argtypes = [HMENU, wintypes.UINT, wintypes.UINT]
+    _user32.SetMenuDefaultItem.restype = wintypes.BOOL
 
     _user32.TrackPopupMenu.argtypes = [
         HMENU,
@@ -868,15 +874,12 @@ class EpicTrayApp:
         if not hmenu:
             return
         try:
+            _user32.AppendMenuW(hmenu, MF_STRING, ID_OPEN_DASHBOARD, ts["menu_open_dashboard"])
+            _user32.SetMenuDefaultItem(hmenu, ID_OPEN_DASHBOARD, 0)
             _user32.AppendMenuW(hmenu, MF_STRING, ID_CHECK_NOW, check_label)
-            _user32.AppendMenuW(hmenu, MF_STRING, ID_OPEN_STORE, ts["menu_open_store"])
-            _user32.AppendMenuW(hmenu, MF_STRING, ID_HISTORY, ts["menu_history"])
-            _user32.AppendMenuW(hmenu, MF_STRING, ID_SCREENSHOTS, ts["menu_screenshots"])
-            _user32.AppendMenuW(hmenu, MF_STRING, ID_TEST_NOTIFY, ts["menu_test_notify"])
             _user32.AppendMenuW(hmenu, MF_SEPARATOR, 0, None)
+            _user32.AppendMenuW(hmenu, MF_STRING, ID_OPEN_STORE, ts["menu_open_store"])
             _user32.AppendMenuW(hmenu, MF_STRING, ID_SETUP, ts["menu_setup"])
-            _user32.AppendMenuW(hmenu, MF_STRING, ID_LOGOUT, ts["menu_logout"])
-            _user32.AppendMenuW(hmenu, MF_STRING, ID_RESET, ts["menu_reset"])
             _user32.AppendMenuW(hmenu, MF_SEPARATOR, 0, None)
             _user32.AppendMenuW(hmenu, MF_STRING, ID_EXIT, ts["menu_exit"])
 
@@ -899,7 +902,9 @@ class EpicTrayApp:
     def _handle_command(self, cmd_id):
         import epic_claimer
 
-        if cmd_id == ID_CHECK_NOW:
+        if cmd_id == ID_OPEN_DASHBOARD:
+            self._spawn_gui_action(["--settings"])
+        elif cmd_id == ID_CHECK_NOW:
             threading.Thread(target=self._run_claim_worker, kwargs={"manual": True}, daemon=True).start()
         elif cmd_id == ID_OPEN_STORE:
             import webbrowser
@@ -913,7 +918,7 @@ class EpicTrayApp:
         elif cmd_id == ID_TEST_NOTIFY:
             threading.Thread(target=self._run_test_notify_worker, daemon=True).start()
         elif cmd_id == ID_SETUP:
-            self._spawn_gui_action(["--settings"])
+            self._spawn_gui_action(["--settings", "--tab", "settings"])
         elif cmd_id == ID_LOGOUT:
             threading.Thread(target=self._run_logout_worker, daemon=True).start()
         elif cmd_id == ID_RESET:
@@ -931,7 +936,7 @@ class EpicTrayApp:
                 now_mono = time.monotonic()
                 if now_mono - self._last_open_ts >= 0.6:
                     self._last_open_ts = now_mono
-                    self._handle_command(ID_SETUP)
+                    self._handle_command(ID_OPEN_DASHBOARD)
                 return 0
         elif msg == WM_COMMAND:
             cmd_id = wparam & 0xFFFF
